@@ -247,7 +247,7 @@
 
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-top: 10px; }
     .photo-card { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-main); }
-    .photo-card img { width: 100%; height: 150px; object-fit: cover; display: block; cursor: zoom-in; }
+    .photo-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #ffffff; display: block; cursor: zoom-in; }
     .photo-actions { position: absolute; top: 5px; right: 5px; display: flex; gap: 4px; }
     .photo-btn {
       background: rgba(15,23,42,0.78); color: #fff; border: none; border-radius: 999px;
@@ -292,7 +292,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.5</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.7</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -411,6 +411,12 @@
         </button>
         <button class="stamp-btn" id="st_flask" onclick="selectVectorStamp('flask', this)">
           <svg viewBox="0 0 24 24"><path d="M10 3h4v5l5 10a2 2 0 0 1-1.8 3H6.8A2 2 0 0 1 5 18l5-10z"/><path d="M7.5 15h9"/></svg>フラスコ
+        </button>
+        <button class="stamp-btn" id="st_plate96" onclick="selectVectorStamp('plate96', this)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="7.5" cy="9.5" r="1"/><circle cx="12" cy="9.5" r="1"/><circle cx="16.5" cy="9.5" r="1"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="12" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/></svg>96穴
+        </button>
+        <button class="stamp-btn" id="st_plate24" onclick="selectVectorStamp('plate24', this)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/></svg>24穴
         </button>
       </div>
     </div>
@@ -1281,181 +1287,280 @@ function initSketchCanvas() {
     }
   });
 
+  window.addEventListener('resize', () => {
+    if (document.getElementById('sketchModal').classList.contains('open')) {
+      syncCanvasAspectRatio(true);
+    }
+  });
   window.addEventListener('pointerup', () => {
     sketchDrawing = false;
     sketchSnapshot = null;
   });
 }
 
-// Refined original vector lab illustrations (clean geometric strokes, no cheesy emoji)
+// Retina 1:1 aspect-ratio canvas sync so circles & handwriting never stretch
+function syncCanvasAspectRatio(preserveContent = false) {
+  const cv = document.getElementById('sketchCanvas');
+  const wrap = cv.parentElement;
+  if (!wrap) return;
+  const r = wrap.getBoundingClientRect();
+  if (r.width < 50 || r.height < 50) return;
+  const dpr = Math.min(window.devicePixelRatio || 2, 2);
+  const targetW = Math.round(r.width * dpr);
+  const targetH = Math.round(r.height * dpr);
+  if (cv.width === targetW && cv.height === targetH) return;
+
+  let prevDataUrl = null;
+  if (preserveContent && cv.width > 0 && cv.height > 0) {
+    prevDataUrl = cv.toDataURL('image/png');
+  }
+  cv.width = targetW;
+  cv.height = targetH;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  if (prevDataUrl) {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(cv.width / img.width, cv.height / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+    };
+    img.src = prevDataUrl;
+  }
+}
+
+// BioRender-style layered vector scientific illustrations
 function drawVectorLabStamp(ctx, kind, cx, cy, col) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = col;
-  ctx.fillStyle = col;
-  ctx.lineWidth = 3.2;
+  const s = 1.25;
+  ctx.scale(s, s);
+  const ink = col || '#1e293b';
+  const liq = '#38bdf8';
+  const liqDark = '#0284c7';
+  const metal = '#cbd5e1';
+  const warm = '#f97316';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const drawLabel = (txt, yOff = 54) => {
-    ctx.font = '600 18px -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = col;
-    ctx.fillText(txt, 0, yOff);
-  };
-
   if (kind === 'centrifuge') {
-    // Sleek centrifuge rotor + tilted microtube inside
-    ctx.beginPath();
-    ctx.arc(0, 0, 34, -Math.PI * 0.72, Math.PI * 0.92);
-    ctx.stroke();
-    // Refined arrowhead on arc
-    const ax = 34 * Math.cos(-Math.PI * 0.72);
-    const ay = 34 * Math.sin(-Math.PI * 0.72);
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(ax - 11, ay + 3);
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(ax + 2, ay + 11);
-    ctx.stroke();
-    // Tilted microtube at center
+    // Soft outer rotor ring + twin balanced microtubes + sleek tapered motion arcs
     ctx.save();
-    ctx.rotate(Math.PI / 7);
-    ctx.beginPath();
-    ctx.moveTo(-8, -15);
-    ctx.lineTo(8, -15);
-    ctx.lineTo(6, 10);
-    ctx.quadraticCurveTo(0, 20, -6, 10);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-10, -15);
-    ctx.lineTo(10, -15);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    drawLabel('遠心');
+
+    // Two tapered curved motion arcs
+    ctx.strokeStyle = liqDark;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 0, 42, -Math.PI * 0.85, -Math.PI * 0.12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 42, Math.PI * 0.15, Math.PI * 0.88); ctx.stroke();
+
+    // Tapered arrowheads
+    const tip1x = 42 * Math.cos(-Math.PI * 0.12), tip1y = 42 * Math.sin(-Math.PI * 0.12);
+    ctx.fillStyle = liqDark;
+    ctx.beginPath();
+    ctx.moveTo(tip1x + 2, tip1y + 5); ctx.lineTo(tip1x - 8, tip1y - 4); ctx.lineTo(tip1x + 5, tip1y - 7); ctx.closePath(); ctx.fill();
+    const tip2x = 42 * Math.cos(Math.PI * 0.88), tip2y = 42 * Math.sin(Math.PI * 0.88);
+    ctx.beginPath();
+    ctx.moveTo(tip2x - 2, tip2y - 5); ctx.lineTo(tip2x + 8, tip2y + 4); ctx.lineTo(tip2x - 5, tip2y + 7); ctx.closePath(); ctx.fill();
+
+    // Central rotor hub
+    ctx.fillStyle = metal;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Balanced angled tubes left & right
+    [-1, 1].forEach(dir => {
+      ctx.save();
+      ctx.rotate(dir * 0.55);
+      ctx.translate(0, -21);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, -10); ctx.lineTo(5.5, -10); ctx.lineTo(4.5, 4); ctx.quadraticCurveTo(0, 11, -4.5, 4); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(-4.5, -2); ctx.lineTo(4.5, -2); ctx.lineTo(4, 4); ctx.quadraticCurveTo(0, 10, -4, 4); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
   } else if (kind === 'tube') {
+    // 1.5mL conical microtube with hinged cap, ticks & meniscus
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-14, -26);
-    ctx.lineTo(14, -26);
-    ctx.moveTo(-10, -26);
-    ctx.lineTo(-10, 12);
-    ctx.quadraticCurveTo(-10, 30, 0, 34);
-    ctx.quadraticCurveTo(10, 30, 10, 12);
-    ctx.lineTo(10, -26);
-    ctx.stroke();
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.beginPath();
-    ctx.moveTo(-10, 4);
-    ctx.lineTo(10, 4);
-    ctx.lineTo(10, 12);
-    ctx.quadraticCurveTo(10, 30, 0, 34);
-    ctx.quadraticCurveTo(-10, 30, -10, 12);
-    ctx.closePath();
+    ctx.moveTo(-11, -28); ctx.lineTo(11, -28); ctx.lineTo(11, 10);
+    ctx.quadraticCurveTo(9, 28, 0, 34); ctx.quadraticCurveTo(-9, 28, -11, 10); ctx.closePath();
     ctx.fill();
-    ctx.restore();
-    drawLabel('サンプル', 56);
+    // Liquid fill
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(-10, 0); ctx.quadraticCurveTo(0, 3, 10, 0); ctx.lineTo(10, 10);
+    ctx.quadraticCurveTo(8, 27, 0, 33); ctx.quadraticCurveTo(-8, 27, -10, 10); ctx.closePath();
+    ctx.fill();
+    // Outline + snap cap
+    ctx.stroke();
+    ctx.fillStyle = metal;
+    ctx.fillRect(-13, -33, 26, 5);
+    ctx.strokeRect(-13, -33, 26, 5);
+    // Graduation ticks
+    ctx.lineWidth = 1.6;
+    [-12, -2, 8].forEach(ty => { ctx.beginPath(); ctx.moveTo(-10, ty); ctx.lineTo(-4, ty); ctx.stroke(); });
   } else if (kind === 'pipette') {
-    ctx.beginPath();
-    ctx.moveTo(-7, -34);
-    ctx.lineTo(7, -34);
-    ctx.lineTo(7, -14);
-    ctx.lineTo(4, -4);
-    ctx.lineTo(3, 18);
-    ctx.lineTo(0, 30);
-    ctx.lineTo(-3, 18);
-    ctx.lineTo(-4, -4);
-    ctx.lineTo(-7, -14);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-11, -20);
-    ctx.lineTo(11, -20);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 37, 3, 0, Math.PI * 2);
-    ctx.fill();
-    drawLabel('分注', 60);
+    // Precision micropipette with blue tip & droplet
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = metal;
+    ctx.beginPath(); ctx.roundRect(-6, -38, 12, 22, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(-4, -16); ctx.lineTo(4, -16); ctx.lineTo(3, 6); ctx.lineTo(-3, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Blue tip
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.beginPath(); ctx.moveTo(-3, 6); ctx.lineTo(3, 6); ctx.lineTo(1, 28); ctx.lineTo(-1, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Plunger
+    ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(0, -45); ctx.moveTo(-5, -45); ctx.lineTo(5, -45); ctx.stroke();
+    // Droplet
+    ctx.fillStyle = liqDark;
+    ctx.beginPath(); ctx.moveTo(0, 32); ctx.quadraticCurveTo(4.5, 38, 0, 41); ctx.quadraticCurveTo(-4.5, 38, 0, 32); ctx.fill();
   } else if (kind === 'vortex') {
-    for (let i = 0; i < 3; i++) {
-      const y = -16 + i * 14;
-      ctx.beginPath();
-      ctx.moveTo(-26, y);
-      ctx.bezierCurveTo(-10, y - 12, 10, y + 12, 26, y);
-      ctx.stroke();
-    }
-    drawLabel('撹拌 / Vortex');
+    // Tube on vortex cup with swirling liquid cone
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-10, -28); ctx.lineTo(10, -28); ctx.lineTo(8, 14); ctx.quadraticCurveTo(0, 26, -8, 14); ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+    ctx.beginPath(); ctx.moveTo(-8, -4); ctx.quadraticCurveTo(0, 10, 8, -4); ctx.lineTo(7, 14); ctx.quadraticCurveTo(0, 25, -7, 14); ctx.closePath(); ctx.fill();
+    // Vortex base cup
+    ctx.fillStyle = metal;
+    ctx.beginPath(); ctx.roundRect(-18, 22, 36, 10, 4); ctx.fill(); ctx.stroke();
+    // Motion lines
+    ctx.strokeStyle = liqDark;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -8, 18, -0.5, 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -8, 18, Math.PI - 0.5, Math.PI + 0.5); ctx.stroke();
   } else if (kind === 'ice') {
-    ctx.beginPath();
-    ctx.moveTo(-26, -6);
-    ctx.lineTo(26, -6);
-    ctx.lineTo(20, 26);
-    ctx.lineTo(-20, 26);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.save();
-    ctx.translate(-9, -12);
-    ctx.rotate(-0.2);
-    ctx.strokeRect(-7, -7, 14, 14);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(10, -10);
-    ctx.rotate(0.25);
-    ctx.strokeRect(-7, -7, 14, 14);
-    ctx.restore();
-    drawLabel('氷上');
+    // Insulated ice bath tray + faceted ice cubes + tube
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-30, -4); ctx.lineTo(30, -4); ctx.lineTo(24, 28); ctx.lineTo(-24, 28); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Ice cubes
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+    ctx.strokeStyle = liqDark;
+    ctx.lineWidth = 1.8;
+    [[-16, -8, -0.2], [15, -6, 0.22], [-4, -12, 0.1]].forEach(([ix, iy, rot]) => {
+      ctx.save(); ctx.translate(ix, iy); ctx.rotate(rot);
+      ctx.fillRect(-7, -7, 14, 14); ctx.strokeRect(-7, -7, 14, 14);
+      ctx.restore();
+    });
+    // Tube in ice
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-6, -28, 12, 24); ctx.strokeRect(-6, -28, 12, 24);
   } else if (kind === 'heat') {
-    for (let i = -1; i <= 1; i++) {
-      const x = i * 14;
-      ctx.beginPath();
-      ctx.moveTo(x, 12);
-      ctx.bezierCurveTo(x - 7, 2, x + 7, -6, x, -18);
-      ctx.stroke();
-    }
-    ctx.strokeRect(-26, 18, 52, 12);
-    drawLabel('加熱');
+    // Dry heat block + subtle thermal waves
+    ctx.fillStyle = metal;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.roundRect(-28, 10, 56, 20, 4); ctx.fill(); ctx.stroke();
+    // Two tubes in block
+    ctx.fillStyle = '#ffffff';
+    [-12, 12].forEach(tx => {
+      ctx.fillRect(tx - 5, -6, 10, 16); ctx.strokeRect(tx - 5, -6, 10, 16);
+    });
+    // Thermal waves
+    ctx.strokeStyle = warm;
+    ctx.lineWidth = 2.2;
+    [-12, 0, 12].forEach(wx => {
+      ctx.beginPath(); ctx.moveTo(wx, -14); ctx.bezierCurveTo(wx - 5, -22, wx + 5, -28, wx, -36); ctx.stroke();
+    });
   } else if (kind === 'pellet') {
-    ctx.beginPath();
-    ctx.moveTo(-12, -26);
-    ctx.lineTo(12, -26);
-    ctx.lineTo(9, 14);
-    ctx.quadraticCurveTo(0, 32, -9, 14);
-    ctx.closePath();
+    // Separated supernatant + compact pellet + clean discard arrow
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-12, -28); ctx.lineTo(12, -28); ctx.lineTo(10, 12);
+    ctx.quadraticCurveTo(0, 32, -10, 12); ctx.closePath(); ctx.fill();
+    // Supernatant
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.beginPath(); ctx.moveTo(-11, -8); ctx.lineTo(11, -8); ctx.lineTo(9, 12);
+    ctx.quadraticCurveTo(0, 28, -9, 12); ctx.closePath(); ctx.fill();
+    // Compact pellet
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.moveTo(-5, 19); ctx.quadraticCurveTo(0, 31, 5, 19); ctx.closePath(); ctx.fill();
     ctx.stroke();
-    // Solid pellet at tip
-    ctx.beginPath();
-    ctx.moveTo(-6, 18);
-    ctx.quadraticCurveTo(0, 31, 6, 18);
-    ctx.closePath();
-    ctx.fill();
-    // Supernatant arrow
-    ctx.beginPath();
-    ctx.moveTo(18, -8);
-    ctx.lineTo(32, -8);
-    ctx.lineTo(27, -13);
-    ctx.moveTo(32, -8);
-    ctx.lineTo(27, -3);
-    ctx.stroke();
-    drawLabel('沈殿 / 上清', 54);
+    // Arrow pointing to supernatant
+    ctx.strokeStyle = liqDark;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(32, 0); ctx.moveTo(27, -5); ctx.lineTo(32, 0); ctx.lineTo(27, 5); ctx.stroke();
   } else if (kind === 'flask') {
+    // Erlenmeyer flask with culture medium
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-8, -28);
-    ctx.lineTo(8, -28);
-    ctx.moveTo(-6, -28);
-    ctx.lineTo(-6, -10);
-    ctx.lineTo(-24, 24);
-    ctx.quadraticCurveTo(-26, 30, -18, 30);
-    ctx.lineTo(18, 30);
-    ctx.quadraticCurveTo(26, 30, 24, 24);
-    ctx.lineTo(6, -10);
-    ctx.lineTo(6, -28);
-    ctx.stroke();
+    ctx.moveTo(-8, -30); ctx.lineTo(8, -30); ctx.lineTo(6, -12);
+    ctx.lineTo(26, 22); ctx.quadraticCurveTo(28, 30, 18, 30);
+    ctx.lineTo(-18, 30); ctx.quadraticCurveTo(-28, 30, -26, 22);
+    ctx.lineTo(-6, -12); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
     ctx.beginPath();
-    ctx.moveTo(-16, 12);
-    ctx.lineTo(16, 12);
+    ctx.moveTo(-16, 6); ctx.quadraticCurveTo(0, 9, 16, 6);
+    ctx.lineTo(25, 22); ctx.quadraticCurveTo(27, 29, 18, 29);
+    ctx.lineTo(-18, 29); ctx.quadraticCurveTo(-27, 29, -25, 22); ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    drawLabel('反応・培養', 54);
+    ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(10, -30); ctx.stroke();
+  } else if (kind === 'plate96') {
+    const pw = 216, ph = 148, ox = -pw / 2 + 24, oy = -ph / 2 + 24, step = 16;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const rows = ['A','B','C','D','E','F','G','H'];
+    for (let c = 0; c < 12; c++) ctx.fillText(String(c + 1), ox + c * step, oy - 13);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.2;
+    for (let r = 0; r < 8; r++) {
+      ctx.fillText(rows[r], ox - 14, oy + r * step);
+      for (let c = 0; c < 12; c++) {
+        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 5.5, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  } else if (kind === 'plate24') {
+    const pw = 184, ph = 128, ox = -pw / 2 + 28, oy = -ph / 2 + 28, step = 27;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const rows = ['A','B','C','D'];
+    for (let c = 0; c < 6; c++) ctx.fillText(String(c + 1), ox + c * step, oy - 16);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    for (let r = 0; r < 4; r++) {
+      ctx.fillText(rows[r], ox - 16, oy + r * step);
+      for (let c = 0; c < 6; c++) {
+        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 10, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
   }
   ctx.restore();
 }
@@ -1476,63 +1581,83 @@ function drawArrow(ctx, x1, y1, x2, y2, w) {
 }
 
 function drawBgTemplate(ctx, cv, type) {
+  const W = cv.width;
+  const H = cv.height;
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillRect(0, 0, W, H);
   if (type === 'grid') {
+    const step = Math.max(24, Math.round(Math.min(W, H) / 20));
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 1;
-    for (let x = 0; x <= cv.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
-    for (let y = 0; y <= cv.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+    for (let x = 0; x <= W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else if (type === 'plate96') {
+    const padX = W * 0.08, padY = H * 0.12;
+    const cell = Math.min((W - padX * 2) / 12, (H - padY * 1.6) / 8);
+    const ox = (W - cell * 11) / 2;
+    const oy = (H - cell * 7) / 2 + padY * 0.25;
+    const rad = cell * 0.34;
     ctx.strokeStyle = '#94a3b8';
     ctx.fillStyle = '#475569';
     ctx.lineWidth = 1.8;
-    ctx.font = 'bold 22px monospace';
-    const ox = 110, oy = 90, cw = 98, ch = 82;
+    ctx.font = `bold ${Math.round(cell * 0.26)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     const rows = ['A','B','C','D','E','F','G','H'];
-    for (let c = 0; c < 12; c++) ctx.fillText(String(c + 1), ox + c * cw - 8, oy - 48);
+    for (let c = 0; c < 12; c++) ctx.fillText(String(c + 1), ox + c * cell, oy - cell * 0.65);
     for (let r = 0; r < 8; r++) {
-      ctx.fillText(rows[r], ox - 68, oy + r * ch + 8);
+      ctx.fillText(rows[r], ox - cell * 0.72, oy + r * cell);
       for (let c = 0; c < 12; c++) {
-        ctx.beginPath(); ctx.arc(ox + c * cw, oy + r * ch, 30, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ox + c * cell, oy + r * cell, rad, 0, Math.PI * 2); ctx.stroke();
       }
     }
   } else if (type === 'plate24') {
+    const padX = W * 0.10, padY = H * 0.14;
+    const cell = Math.min((W - padX * 2) / 6, (H - padY * 1.6) / 4);
+    const ox = (W - cell * 5) / 2;
+    const oy = (H - cell * 3) / 2 + padY * 0.25;
+    const rad = cell * 0.36;
     ctx.strokeStyle = '#94a3b8';
     ctx.fillStyle = '#475569';
     ctx.lineWidth = 2;
-    ctx.font = 'bold 26px monospace';
-    const ox = 180, oy = 130, cw = 200, ch = 165;
+    ctx.font = `bold ${Math.round(cell * 0.22)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     const rows = ['A','B','C','D'];
-    for (let c = 0; c < 6; c++) ctx.fillText(String(c + 1), ox + c * cw - 10, oy - 85);
+    for (let c = 0; c < 6; c++) ctx.fillText(String(c + 1), ox + c * cell, oy - cell * 0.6);
     for (let r = 0; r < 4; r++) {
-      ctx.fillText(rows[r], ox - 105, oy + r * ch + 10);
+      ctx.fillText(rows[r], ox - cell * 0.68, oy + r * cell);
       for (let c = 0; c < 6; c++) {
-        ctx.beginPath(); ctx.arc(ox + c * cw, oy + r * ch, 62, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ox + c * cell, oy + r * cell, rad, 0, Math.PI * 2); ctx.stroke();
       }
     }
   } else if (type === 'gel') {
+    const gx = W * 0.08, gy = H * 0.08, gw = W * 0.84, gh = H * 0.84;
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 2;
-    ctx.strokeRect(100, 60, 1200, 700);
+    ctx.strokeRect(gx, gy, gw, gh);
     ctx.fillStyle = '#334155';
-    ctx.font = 'bold 20px sans-serif';
+    ctx.font = `bold ${Math.round(gw * 0.018)}px sans-serif`;
+    ctx.textAlign = 'center';
+    const lw = gw / 10.6;
     for (let i = 0; i < 10; i++) {
-      const lx = 150 + i * 110;
-      ctx.strokeRect(lx, 90, 70, 26);
-      ctx.fillText(i === 0 ? 'M' : String(i), lx + 26, 80);
+      const lx = gx + lw * 0.3 + i * lw;
+      ctx.strokeRect(lx, gy + gh * 0.06, lw * 0.72, gh * 0.04);
+      ctx.fillText(i === 0 ? 'M' : String(i), lx + lw * 0.36, gy + gh * 0.035);
     }
   } else if (type === 'flow') {
+    const bw = W * 0.24, bh = H * 0.56, by = H * 0.22;
+    const gap = (W - bw * 3) / 4;
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 2.2;
     ctx.fillStyle = '#64748b';
-    ctx.font = '600 20px sans-serif';
-    const boxes = [110, 525, 940];
-    boxes.forEach((bx, idx) => {
-      ctx.strokeRect(bx, 180, 340, 440);
-      ctx.fillText(`STEP ${idx + 1}`, bx + 20, 215);
-      if (idx < 2) drawArrow(ctx, bx + 355, 400, bx + 405, 400, 3);
-    });
+    ctx.font = `600 ${Math.round(W * 0.016)}px sans-serif`;
+    for (let i = 0; i < 3; i++) {
+      const bx = gap + i * (bw + gap);
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.stroke();
+      ctx.fillText(`STEP ${i + 1}`, bx + 16, by + 30);
+      if (i < 2) drawArrow(ctx, bx + bw + 10, by + bh / 2, bx + bw + gap - 10, by + bh / 2, 3);
+    }
   }
 }
 
@@ -1612,19 +1737,27 @@ function openSketchModal(noteId, editIdx = -1) {
   sketchEditIdx = editIdx;
   sketchUndo = [];
   sketchRedo = [];
-  const cv = document.getElementById('sketchCanvas');
-  const ctx = cv.getContext('2d');
-  drawBgTemplate(ctx, cv, 'blank');
-  if (editIdx >= 0) {
-    const note = state.notes.find(n => n.id === noteId);
-    const src = note?.photos?.[editIdx];
-    if (src) {
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      img.src = src;
-    }
-  }
   document.getElementById('sketchModal').classList.add('open');
+  requestAnimationFrame(() => {
+    syncCanvasAspectRatio(false);
+    const cv = document.getElementById('sketchCanvas');
+    const ctx = cv.getContext('2d');
+    drawBgTemplate(ctx, cv, 'blank');
+    if (editIdx >= 0) {
+      const note = state.notes.find(n => n.id === noteId);
+      const src = note?.photos?.[editIdx];
+      if (src) {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(cv.width / img.width, cv.height / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          ctx.drawImage(img, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        };
+        img.src = src;
+      }
+    }
+  });
 }
 
 function closeSketchModal() { document.getElementById('sketchModal').classList.remove('open'); }
