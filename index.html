@@ -295,7 +295,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.0</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.1</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -348,6 +348,7 @@
     <div class="sketch-toolbar">
       <div class="sketch-group">
         <button class="btn-tool" id="toolSelect" onclick="setDrawTool('select')">👆 選択/移動</button>
+        <button class="btn-tool" id="toolFill" onclick="setDrawTool('fill')">🎨 ウェル/液体塗り</button>
         <button class="btn-tool active" id="toolPen" onclick="setDrawTool('pen')">ペン</button>
         <button class="btn-tool" id="toolMarker" onclick="setDrawTool('marker')">マーカー</button>
         <button class="btn-tool" id="toolLine" onclick="setDrawTool('line')">直線</button>
@@ -377,6 +378,7 @@
         <button class="color-dot" style="background:#d97706;" onclick="setPenColor('#d97706',this)"></button>
         <button class="color-dot" style="background:#7c3aed;" onclick="setPenColor('#7c3aed',this)"></button>
         <button class="color-dot" style="background:#facc15;" onclick="setPenColor('#facc15',this)"></button>
+        <button class="btn-tool" id="btnColorClear" style="padding:2px 7px;font-size:11px;" onclick="setPenColor('clear',this)" title="ウェル・液体を透明に戻す">無色</button>
         <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-left:6px;">太さ:</span>
         <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="setBaseWidth(2)">細</button>
         <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="setBaseWidth(4)">中</button>
@@ -1271,7 +1273,7 @@ function renderObjects(targetCtx = null, showSelection = true) {
   if (!targetCtx && ocv) ctx.clearRect(0, 0, ocv.width, ocv.height);
 
   for (const obj of sketchObjects) {
-    drawVectorLabStamp(ctx, obj.kind, obj.x, obj.y, obj.color, obj.scale);
+    drawVectorLabStamp(ctx, obj.kind, obj.x, obj.y, obj.color, obj.scale, obj);
     if (showSelection && obj.id === selectedObjId) {
       const { halfW, halfH } = getObjBounds(obj);
       const x1 = obj.x - halfW, y1 = obj.y - halfH;
@@ -1300,6 +1302,43 @@ function renderObjects(targetCtx = null, showSelection = true) {
     }
   }
   if (!targetCtx) updateObjActionUI();
+}
+
+function hexToRgba(hex, alpha = 0.45) {
+  if (!hex || hex === 'clear') return 'rgba(0,0,0,0)';
+  if (hex.startsWith('rgba') || hex.startsWith('rgb')) return hex;
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const num = parseInt(full, 16);
+  if (isNaN(num)) return `rgba(56, 189, 248, ${alpha})`;
+  const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function hitTestWell(pos, obj) {
+  if (!obj || (obj.kind !== 'plate96' && obj.kind !== 'plate24')) return null;
+  const s = 1.25 * (obj.scale || 1.0);
+  const lx = (pos.x - obj.x) / s;
+  const ly = (pos.y - obj.y) / s;
+  const is96 = obj.kind === 'plate96';
+  const pw = is96 ? 216 : 184;
+  const ph = is96 ? 148 : 128;
+  const ox = -pw / 2 + (is96 ? 24 : 28);
+  const oy = -ph / 2 + (is96 ? 24 : 28);
+  const step = is96 ? 16 : 27;
+  const rows = is96 ? 8 : 4;
+  const cols = is96 ? 12 : 6;
+  const hitR = is96 ? 8.0 : 13.5;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const wx = ox + c * step;
+      const wy = oy + r * step;
+      if (Math.hypot(lx - wx, ly - wy) <= hitR) {
+        return `${r},${c}`;
+      }
+    }
+  }
+  return null;
 }
 
 function hitTestHandle(pos, obj) {
@@ -1367,10 +1406,45 @@ function initSketchCanvas() {
     };
   };
 
+  let lastPaintedWellKey = '';
+
   cv.addEventListener('pointerdown', (e) => {
-    if (sketchPencilOnly && e.pointerType !== 'pen' && sketchTool !== 'select') return;
+    if (sketchPencilOnly && e.pointerType !== 'pen' && sketchTool !== 'select' && sketchTool !== 'fill') return;
     e.preventDefault();
     const pos = getPos(e);
+
+    if (sketchTool === 'fill') {
+      const hit = hitTestBody(pos);
+      if (hit) {
+        pushUndo(ctx, cv);
+        selectedObjId = hit.id;
+        if (hit.kind === 'plate96' || hit.kind === 'plate24') {
+          hit.wells = hit.wells || {};
+          const wk = hitTestWell(pos, hit);
+          if (wk) {
+            if (sketchColor === 'clear' || hit.wells[wk] === sketchColor) {
+              delete hit.wells[wk];
+            } else {
+              hit.wells[wk] = sketchColor;
+            }
+            lastPaintedWellKey = `${hit.id}:${wk}`;
+          } else {
+            lastPaintedWellKey = '';
+          }
+          sketchDrawing = true;
+          objDragMode = 'fill-wells';
+          renderObjects();
+          return;
+        } else {
+          hit.liquidColor = sketchColor === 'clear' ? 'clear' : sketchColor;
+          renderObjects();
+          return;
+        }
+      }
+      selectedObjId = null;
+      renderObjects();
+      return;
+    }
 
     if (sketchTool === 'select' || (sketchTool === 'vstamp' && sketchStampKind)) {
       const curSel = sketchObjects.find(o => o.id === selectedObjId);
@@ -1433,6 +1507,17 @@ function initSketchCanvas() {
     if (objDragMode) {
       const obj = sketchObjects.find(o => o.id === selectedObjId);
       if (!obj) return;
+      if (objDragMode === 'fill-wells') {
+        const wk = hitTestWell(pos, obj);
+        if (wk && `${obj.id}:${wk}` !== lastPaintedWellKey) {
+          obj.wells = obj.wells || {};
+          if (sketchColor === 'clear') delete obj.wells[wk];
+          else obj.wells[wk] = sketchColor;
+          lastPaintedWellKey = `${obj.id}:${wk}`;
+          renderObjects();
+        }
+        return;
+      }
       if (objDragMode === 'move') {
         obj.x = pos.x - objDragOffset.x;
         obj.y = pos.y - objDragOffset.y;
@@ -1557,13 +1642,16 @@ function syncCanvasAspectRatio(preserveContent = false) {
 }
 
 // BioRender-style layered vector scientific illustrations (scalable via swipe)
-function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
+function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0, objData = null) {
   ctx.save();
   ctx.translate(cx, cy);
   const s = 1.25 * scaleMult;
   ctx.scale(s, s);
-  const ink = col || '#1e293b';
-  const liqDark = '#0284c7';
+  const ink = (col && col !== 'clear') ? col : '#1e293b';
+  const customLiq = objData && objData.liquidColor;
+  const liqFill = customLiq === 'clear' ? 'rgba(0,0,0,0)' : hexToRgba(customLiq || '#38bdf8', 0.42);
+  const liqFlaskFill = customLiq === 'clear' ? 'rgba(0,0,0,0)' : hexToRgba(customLiq || '#f43f5e', 0.36);
+  const liqDark = (customLiq && customLiq !== 'clear') ? customLiq : '#0284c7';
   const metal = '#cbd5e1';
   const warm = '#f97316';
   ctx.lineCap = 'round';
@@ -1603,7 +1691,7 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
       ctx.beginPath();
       ctx.moveTo(-5.5, -10); ctx.lineTo(5.5, -10); ctx.lineTo(4.5, 4); ctx.quadraticCurveTo(0, 11, -4.5, 4); ctx.closePath();
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.fillStyle = liqFill;
       ctx.beginPath();
       ctx.moveTo(-4.5, -2); ctx.lineTo(4.5, -2); ctx.lineTo(4, 4); ctx.quadraticCurveTo(0, 10, -4, 4); ctx.closePath();
       ctx.fill();
@@ -1617,7 +1705,7 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
     ctx.moveTo(-11, -28); ctx.lineTo(11, -28); ctx.lineTo(11, 10);
     ctx.quadraticCurveTo(9, 28, 0, 34); ctx.quadraticCurveTo(-9, 28, -11, 10); ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillStyle = liqFill;
     ctx.beginPath();
     ctx.moveTo(-10, 0); ctx.quadraticCurveTo(0, 3, 10, 0); ctx.lineTo(10, 10);
     ctx.quadraticCurveTo(8, 27, 0, 33); ctx.quadraticCurveTo(-8, 27, -10, 10); ctx.closePath();
@@ -1710,7 +1798,7 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
     ctx.lineTo(-18, 30); ctx.quadraticCurveTo(-28, 30, -26, 22);
     ctx.lineTo(-6, -12); ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.fillStyle = liqFlaskFill;
     ctx.beginPath();
     ctx.moveTo(-16, 6); ctx.quadraticCurveTo(0, 9, 16, 6);
     ctx.lineTo(25, 22); ctx.quadraticCurveTo(27, 29, 18, 29);
@@ -1735,7 +1823,10 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
     for (let r = 0; r < 8; r++) {
       ctx.fillText(rows[r], ox - 14, oy + r * step);
       for (let c = 0; c < 12; c++) {
-        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 5.5, 0, Math.PI * 2); ctx.stroke();
+        const wCol = objData && objData.wells && objData.wells[`${r},${c}`];
+        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 5.5, 0, Math.PI * 2);
+        if (wCol) { ctx.fillStyle = hexToRgba(wCol, 0.72); ctx.fill(); }
+        ctx.stroke();
       }
     }
   } else if (kind === 'plate24') {
@@ -1755,7 +1846,10 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0) {
     for (let r = 0; r < 4; r++) {
       ctx.fillText(rows[r], ox - 16, oy + r * step);
       for (let c = 0; c < 6; c++) {
-        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 10, 0, Math.PI * 2); ctx.stroke();
+        const wCol = objData && objData.wells && objData.wells[`${r},${c}`];
+        ctx.beginPath(); ctx.arc(ox + c * step, oy + r * step, 10, 0, Math.PI * 2);
+        if (wCol) { ctx.fillStyle = hexToRgba(wCol, 0.72); ctx.fill(); }
+        ctx.stroke();
       }
     }
   }
@@ -1872,18 +1966,18 @@ function setDrawTool(t) {
   sketchTool = t;
   sketchStampKind = '';
   clearStampActive();
-  ['toolSelect','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
+  ['toolSelect','toolFill','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
     document.getElementById(id)?.classList.remove('active');
   });
-  const map = { select:'toolSelect', pen:'toolPen', marker:'toolMarker', line:'toolLine', arrow:'toolArrow', rect:'toolRect', circle:'toolCircle', eraser:'toolEraser' };
+  const map = { select:'toolSelect', fill:'toolFill', pen:'toolPen', marker:'toolMarker', line:'toolLine', arrow:'toolArrow', rect:'toolRect', circle:'toolCircle', eraser:'toolEraser' };
   if (map[t]) document.getElementById(map[t])?.classList.add('active');
-  if (t !== 'select') { selectedObjId = null; renderObjects(); }
+  if (t !== 'select' && t !== 'fill') { selectedObjId = null; renderObjects(); }
 }
 
 function selectVectorStamp(kind, btn) {
   sketchTool = 'vstamp';
   sketchStampKind = kind;
-  ['toolSelect','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
+  ['toolSelect','toolFill','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
     document.getElementById(id)?.classList.remove('active');
   });
   clearStampActive();
@@ -1893,8 +1987,18 @@ function selectVectorStamp(kind, btn) {
 function setPenColor(col, btn) {
   sketchColor = col;
   document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  document.getElementById('btnColorClear')?.classList.remove('active');
   if (btn) btn.classList.add('active');
-  if (sketchTool === 'eraser') setDrawTool('pen');
+  if (selectedObjId !== null) {
+    const sel = sketchObjects.find(o => o.id === selectedObjId);
+    if (sel && sel.kind !== 'plate96' && sel.kind !== 'plate24') {
+      const cv = document.getElementById('sketchCanvas');
+      pushUndo(cv.getContext('2d'), cv);
+      sel.liquidColor = col;
+      renderObjects();
+    }
+  }
+  if (sketchTool === 'eraser' && col !== 'clear') setDrawTool('pen');
 }
 
 function setBaseWidth(w) { sketchBaseWidth = w; }
