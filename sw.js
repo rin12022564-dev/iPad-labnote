@@ -1,4 +1,4 @@
-const CACHE_NAME = 'labnote-pwa-v1.1';
+const CACHE_NAME = 'labnote-pwa-v1.3';
 const ASSETS = [
   './',
   './index.html',
