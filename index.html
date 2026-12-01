@@ -306,7 +306,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.2</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.4</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -444,6 +444,11 @@
         <button class="btn-tool" id="bg_plate24" onclick="applyTemplateBg('plate24', this)" title="24穴下紙"><span>24w</span></button>
         <button class="btn-tool" id="bg_gel" onclick="applyTemplateBg('gel', this)" title="ゲル泳動"><span>Gel</span></button>
         <button class="btn-tool" id="bg_flow" onclick="applyTemplateBg('flow', this)" title="手順フロー"><span>Flow</span></button>
+        <span id="gelLaneCtrl" style="display:none;align-items:center;gap:3px;margin-left:4px;padding-left:6px;border-left:1px solid var(--border);">
+          <button class="btn-tool" style="padding:3px 7px;" onclick="changeGelLanes(-1)" title="レーン減">−</button>
+          <input type="number" id="gelLaneInput" min="2" max="30" value="10" onchange="setGelLanes(this.value)" style="width:38px;text-align:center;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text-main);font-size:11.5px;font-weight:700;padding:3px 2px;" title="Gelレーン数" />
+          <button class="btn-tool" style="padding:3px 7px;" onclick="changeGelLanes(1)" title="レーン増">＋</button>
+        </span>
       </div>
     </div>
     <div class="sketch-toolbar" style="border-bottom:none;padding-bottom:0;">
@@ -478,6 +483,9 @@
         </button>
         <button class="stamp-btn" id="st_plate24" onclick="selectVectorStamp('plate24', this)">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/></svg>24w
+        </button>
+        <button class="stamp-btn" id="st_gel" onclick="selectVectorStamp('gel', this)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 7h2v2H6zM11 7h2v2h-2zM16 7h2v2h-2z"/><path d="M6 13h2M11 15h2M16 12h2"/></svg>Gel
         </button>
       </div>
     </div>
@@ -1285,8 +1293,10 @@ let sketchBaseWidth = 4;
 let sketchPencilOnly = false;
 let sketchStampKind = '';
 let sketchBgType = 'blank';
+let sketchGelLanes = 10;
   ['bg_blank','bg_grid','bg_plate96','bg_plate24','bg_gel','bg_flow'].forEach(id => document.getElementById(id)?.classList.remove('active'));
   document.getElementById('bg_blank')?.classList.add('active');
+  const glc = document.getElementById('gelLaneCtrl'); if (glc) glc.style.display = 'none';
 let sketchDrawing = false;
 let sketchStart = null;
 let sketchLast = null;
@@ -1303,6 +1313,7 @@ let objDragOffset = { x: 0, y: 0 };
 function getStampHalfBox(kind) {
   if (kind === 'plate96') return { hw: 112, hh: 78 };
   if (kind === 'plate24') return { hw: 96, hh: 68 };
+  if (kind === 'gel') return { hw: 105, hh: 72 };
   return { hw: 50, hh: 52 };
 }
 
@@ -1312,12 +1323,25 @@ function getObjBounds(obj) {
   return { halfW: hw * s, halfH: hh * s };
 }
 
+function syncGelLaneCtrlVisibility() {
+  const ctrl = document.getElementById('gelLaneCtrl');
+  if (!ctrl) return;
+  const sel = sketchObjects.find(o => o.id === selectedObjId);
+  const show = sketchBgType === 'gel' || sketchStampKind === 'gel' || (sel && sel.kind === 'gel');
+  ctrl.style.display = show ? 'inline-flex' : 'none';
+  if (sel && sel.kind === 'gel' && sel.lanes) {
+    const inp = document.getElementById('gelLaneInput');
+    if (inp) inp.value = sel.lanes;
+  }
+}
+
 function updateObjActionUI() {
   const hasSel = selectedObjId !== null && sketchObjects.some(o => o.id === selectedObjId);
   const dupBtn = document.getElementById('btnObjDup');
   const delBtn = document.getElementById('btnObjDel');
   if (dupBtn) dupBtn.style.display = hasSel ? 'inline-flex' : 'none';
   if (delBtn) delBtn.style.display = hasSel ? 'inline-flex' : 'none';
+  syncGelLaneCtrlVisibility();
 }
 
 function renderObjects(targetCtx = null, showSelection = true) {
@@ -1528,7 +1552,7 @@ function initSketchCanvas() {
       }
       if (sketchTool === 'vstamp' && sketchStampKind) {
         pushUndo(ctx, cv);
-        const newObj = { id: nextObjId++, kind: sketchStampKind, x: pos.x, y: pos.y, scale: 1.0, color: sketchColor };
+        const newObj = { id: nextObjId++, kind: sketchStampKind, x: pos.x, y: pos.y, scale: 1.0, color: sketchColor, lanes: sketchStampKind === 'gel' ? sketchGelLanes : undefined };
         sketchObjects.push(newObj);
         selectedObjId = newObj.id;
         sketchDrawing = true;
@@ -1906,6 +1930,39 @@ function drawVectorLabStamp(ctx, kind, cx, cy, col, scaleMult = 1.0, objData = n
         ctx.stroke();
       }
     }
+  } else if (kind === 'gel') {
+    const lanes = Math.max(2, Math.min(30, parseInt((objData && objData.lanes) || sketchGelLanes, 10) || 10));
+    const gw = 196, gh = 132, gx = -gw / 2, gy = -gh / 2;
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 6); ctx.fill(); ctx.stroke();
+    const padX = 10, innerW = gw - padX * 2;
+    const lw = innerW / lanes;
+    const wellW = Math.max(4, lw * 0.68);
+    const fSize = Math.max(7, Math.min(10, Math.round(lw * 0.55)));
+    ctx.font = `bold ${fSize}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < lanes; i++) {
+      const cxLane = gx + padX + lw * (i + 0.5);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cxLane, gy + 24);
+      ctx.lineTo(cxLane, gy + gh - 8);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(cxLane - wellW / 2, gy + 16, wellW, 7);
+      ctx.strokeRect(cxLane - wellW / 2, gy + 16, wellW, 7);
+      ctx.fillStyle = '#475569';
+      ctx.fillText(i === 0 ? 'M' : String(i), cxLane, gy + 9);
+    }
   }
   ctx.restore();
 }
@@ -1977,18 +2034,32 @@ function drawBgTemplate(ctx, cv, type) {
       }
     }
   } else if (type === 'gel') {
+    const lanes = Math.max(2, Math.min(30, parseInt(sketchGelLanes, 10) || 10));
     const gx = W * 0.08, gy = H * 0.08, gw = W * 0.84, gh = H * 0.84;
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 2;
     ctx.strokeRect(gx, gy, gw, gh);
-    ctx.fillStyle = '#334155';
-    ctx.font = `bold ${Math.round(gw * 0.018)}px sans-serif`;
+    const lw = gw / (lanes + 0.6);
+    const fSize = Math.max(10, Math.min(Math.round(gw * 0.018), Math.round(lw * 0.42)));
+    ctx.font = `bold ${fSize}px sans-serif`;
     ctx.textAlign = 'center';
-    const lw = gw / 10.6;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < lanes; i++) {
       const lx = gx + lw * 0.3 + i * lw;
-      ctx.strokeRect(lx, gy + gh * 0.06, lw * 0.72, gh * 0.04);
-      ctx.fillText(i === 0 ? 'M' : String(i), lx + lw * 0.36, gy + gh * 0.035);
+      const wellW = lw * 0.72;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(lx + wellW / 2, gy + gh * 0.11);
+      ctx.lineTo(lx + wellW / 2, gy + gh * 0.96);
+      ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(lx, gy + gh * 0.06, wellW, gh * 0.04);
+      ctx.fillStyle = '#334155';
+      ctx.fillText(i === 0 ? 'M' : String(i), lx + wellW / 2, gy + gh * 0.035);
     }
   } else if (type === 'flow') {
     const bw = W * 0.24, bh = H * 0.56, by = H * 0.22;
@@ -2012,8 +2083,29 @@ function applyTemplateBg(type, btn) {
     document.getElementById(id)?.classList.remove('active');
   });
   (btn || document.getElementById('bg_' + type))?.classList.add('active');
+  syncGelLaneCtrlVisibility();
   const bg = document.getElementById('bgCanvas');
   drawBgTemplate(bg.getContext('2d'), bg, type);
+}
+
+function setGelLanes(val) {
+  const lanes = Math.max(2, Math.min(30, parseInt(val, 10) || 10));
+  sketchGelLanes = lanes;
+  const inp = document.getElementById('gelLaneInput');
+  if (inp) inp.value = lanes;
+  if (sketchBgType === 'gel') {
+    const bg = document.getElementById('bgCanvas');
+    drawBgTemplate(bg.getContext('2d'), bg, 'gel');
+  }
+  const sel = sketchObjects.find(o => o.id === selectedObjId);
+  if (sel && sel.kind === 'gel') {
+    sel.lanes = lanes;
+    renderObjects();
+  }
+}
+
+function changeGelLanes(delta) {
+  setGelLanes((parseInt(sketchGelLanes, 10) || 10) + delta);
 }
 
 function clearStampActive() {
@@ -2040,6 +2132,7 @@ function selectVectorStamp(kind, btn) {
   });
   clearStampActive();
   if (btn) btn.classList.add('active');
+  syncGelLaneCtrlVisibility();
 }
 
 function setPenColor(col, btn) {
