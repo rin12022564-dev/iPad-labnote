@@ -243,9 +243,10 @@
       flex: 1; position: relative; border: 1px solid var(--border); border-radius: 10px;
       overflow: hidden; background: #ffffff;
     }
-    #bgCanvas, #sketchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #bgCanvas, #sketchCanvas, #objectCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #bgCanvas { pointer-events: none; z-index: 1; }
     #sketchCanvas { touch-action: none; cursor: crosshair; z-index: 2; }
+    #objectCanvas { pointer-events: none; z-index: 3; }
 
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-top: 10px; }
     .photo-card { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-main); }
@@ -294,7 +295,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.9</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.0</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -346,6 +347,7 @@
   <div class="sketch-modal">
     <div class="sketch-toolbar">
       <div class="sketch-group">
+        <button class="btn-tool" id="toolSelect" onclick="setDrawTool('select')">👆 選択/移動</button>
         <button class="btn-tool active" id="toolPen" onclick="setDrawTool('pen')">ペン</button>
         <button class="btn-tool" id="toolMarker" onclick="setDrawTool('marker')">マーカー</button>
         <button class="btn-tool" id="toolLine" onclick="setDrawTool('line')">直線</button>
@@ -356,6 +358,8 @@
       </div>
       <div class="sketch-group">
         <button class="btn-tool" id="btnPencilOnly" onclick="togglePencilOnly()">Pencil専用: OFF</button>
+        <button class="btn-tool" id="btnObjDup" style="display:none;" onclick="duplicateSelectedObj()">📋 複製</button>
+        <button class="btn-tool danger" id="btnObjDel" style="display:none;" onclick="deleteSelectedObj()">🗑 選択削除</button>
         <button class="btn-tool" onclick="undoSketch()">↩ 戻す</button>
         <button class="btn-tool" onclick="redoSketch()">↪ 進む</button>
         <button class="btn-tool danger" onclick="clearSketchWithBg()">白紙に戻す</button>
@@ -426,6 +430,7 @@
     <div class="canvas-wrap">
       <canvas id="bgCanvas" width="1400" height="820"></canvas>
       <canvas id="sketchCanvas" width="1400" height="820"></canvas>
+      <canvas id="objectCanvas" width="1400" height="820"></canvas>
     </div>
   </div>
 </div>
@@ -1233,9 +1238,118 @@ let sketchMid = null;
 let sketchSnapshot = null;
 let sketchUndo = [];
 let sketchRedo = [];
+let sketchObjects = [];
+let selectedObjId = null;
+let nextObjId = 1;
+let objDragMode = null; // 'move', 'resize', 'place-resize'
+let objDragOffset = { x: 0, y: 0 };
+
+function getStampHalfBox(kind) {
+  if (kind === 'plate96') return { hw: 112, hh: 78 };
+  if (kind === 'plate24') return { hw: 96, hh: 68 };
+  return { hw: 50, hh: 52 };
+}
+
+function getObjBounds(obj) {
+  const { hw, hh } = getStampHalfBox(obj.kind);
+  const s = 1.25 * (obj.scale || 1.0);
+  return { halfW: hw * s, halfH: hh * s };
+}
+
+function updateObjActionUI() {
+  const hasSel = selectedObjId !== null && sketchObjects.some(o => o.id === selectedObjId);
+  const dupBtn = document.getElementById('btnObjDup');
+  const delBtn = document.getElementById('btnObjDel');
+  if (dupBtn) dupBtn.style.display = hasSel ? 'inline-flex' : 'none';
+  if (delBtn) delBtn.style.display = hasSel ? 'inline-flex' : 'none';
+}
+
+function renderObjects(targetCtx = null, showSelection = true) {
+  const ocv = document.getElementById('objectCanvas');
+  const ctx = targetCtx || (ocv ? ocv.getContext('2d') : null);
+  if (!ctx) return;
+  if (!targetCtx && ocv) ctx.clearRect(0, 0, ocv.width, ocv.height);
+
+  for (const obj of sketchObjects) {
+    drawVectorLabStamp(ctx, obj.kind, obj.x, obj.y, obj.color, obj.scale);
+    if (showSelection && obj.id === selectedObjId) {
+      const { halfW, halfH } = getObjBounds(obj);
+      const x1 = obj.x - halfW, y1 = obj.y - halfH;
+      const w = halfW * 2, h = halfH * 2;
+      ctx.save();
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeRect(x1, y1, w, h);
+      ctx.setLineDash([]);
+      const hs = 14;
+      const corners = [
+        [x1, y1], [x1 + w, y1],
+        [x1, y1 + h], [x1 + w, y1 + h]
+      ];
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 2.5;
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.rect(cx - hs / 2, cy - hs / 2, hs, hs);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  if (!targetCtx) updateObjActionUI();
+}
+
+function hitTestHandle(pos, obj) {
+  if (!obj) return false;
+  const { halfW, halfH } = getObjBounds(obj);
+  const corners = [
+    [obj.x - halfW, obj.y - halfH],
+    [obj.x + halfW, obj.y - halfH],
+    [obj.x - halfW, obj.y + halfH],
+    [obj.x + halfW, obj.y + halfH]
+  ];
+  return corners.some(([cx, cy]) => Math.hypot(pos.x - cx, pos.y - cy) <= 32);
+}
+
+function hitTestBody(pos) {
+  for (let i = sketchObjects.length - 1; i >= 0; i--) {
+    const obj = sketchObjects[i];
+    const { halfW, halfH } = getObjBounds(obj);
+    if (Math.abs(pos.x - obj.x) <= halfW + 8 && Math.abs(pos.y - obj.y) <= halfH + 8) {
+      return obj;
+    }
+  }
+  return null;
+}
+
+function duplicateSelectedObj() {
+  const obj = sketchObjects.find(o => o.id === selectedObjId);
+  if (!obj) return;
+  const cv = document.getElementById('sketchCanvas');
+  pushUndo(cv.getContext('2d'), cv);
+  const copy = { ...obj, id: nextObjId++, x: obj.x + 36, y: obj.y + 36 };
+  sketchObjects.push(copy);
+  selectedObjId = copy.id;
+  renderObjects();
+}
+
+function deleteSelectedObj() {
+  if (selectedObjId === null) return;
+  const cv = document.getElementById('sketchCanvas');
+  pushUndo(cv.getContext('2d'), cv);
+  sketchObjects = sketchObjects.filter(o => o.id !== selectedObjId);
+  selectedObjId = null;
+  renderObjects();
+}
 
 function pushUndo(ctx, cv) {
-  sketchUndo.push(ctx.getImageData(0, 0, cv.width, cv.height));
+  sketchUndo.push({
+    img: ctx.getImageData(0, 0, cv.width, cv.height),
+    objs: JSON.parse(JSON.stringify(sketchObjects))
+  });
   if (sketchUndo.length > 25) sketchUndo.shift();
   sketchRedo = [];
 }
@@ -1254,35 +1368,88 @@ function initSketchCanvas() {
   };
 
   cv.addEventListener('pointerdown', (e) => {
-    if (sketchPencilOnly && e.pointerType !== 'pen') return;
+    if (sketchPencilOnly && e.pointerType !== 'pen' && sketchTool !== 'select') return;
     e.preventDefault();
     const pos = getPos(e);
-    pushUndo(ctx, cv);
 
+    if (sketchTool === 'select' || (sketchTool === 'vstamp' && sketchStampKind)) {
+      const curSel = sketchObjects.find(o => o.id === selectedObjId);
+      if (curSel && hitTestHandle(pos, curSel)) {
+        pushUndo(ctx, cv);
+        sketchDrawing = true;
+        objDragMode = 'resize';
+        sketchStart = pos;
+        return;
+      }
+      const hit = hitTestBody(pos);
+      if (hit) {
+        pushUndo(ctx, cv);
+        selectedObjId = hit.id;
+        sketchObjects = sketchObjects.filter(o => o.id !== hit.id);
+        sketchObjects.push(hit);
+        sketchDrawing = true;
+        objDragMode = 'move';
+        objDragOffset = { x: pos.x - hit.x, y: pos.y - hit.y };
+        renderObjects();
+        return;
+      }
+      if (sketchTool === 'select') {
+        selectedObjId = null;
+        renderObjects();
+        return;
+      }
+      if (sketchTool === 'vstamp' && sketchStampKind) {
+        pushUndo(ctx, cv);
+        const newObj = { id: nextObjId++, kind: sketchStampKind, x: pos.x, y: pos.y, scale: 1.0, color: sketchColor };
+        sketchObjects.push(newObj);
+        selectedObjId = newObj.id;
+        sketchDrawing = true;
+        objDragMode = 'place-resize';
+        sketchStart = pos;
+        renderObjects();
+        return;
+      }
+    }
+
+    selectedObjId = null;
+    renderObjects();
+    pushUndo(ctx, cv);
     sketchDrawing = true;
+    objDragMode = null;
     sketchStart = pos;
     sketchLast = pos;
     sketchMid = pos;
-    if (sketchTool === 'vstamp' && sketchStampKind) {
-      sketchSnapshot = ctx.getImageData(0, 0, cv.width, cv.height);
-      drawVectorLabStamp(ctx, sketchStampKind, pos.x, pos.y, sketchColor, 1.0);
-    } else if (sketchTool === 'line' || sketchTool === 'arrow' || sketchTool === 'rect' || sketchTool === 'circle') {
+    if (sketchTool === 'line' || sketchTool === 'arrow' || sketchTool === 'rect' || sketchTool === 'circle') {
       sketchSnapshot = ctx.getImageData(0, 0, cv.width, cv.height);
     }
   });
 
   cv.addEventListener('pointermove', (e) => {
     if (!sketchDrawing) return;
-    if (sketchPencilOnly && e.pointerType !== 'pen') return;
+    if (sketchPencilOnly && e.pointerType !== 'pen' && !objDragMode) return;
     e.preventDefault();
     const pos = getPos(e);
 
-    if (sketchTool === 'vstamp' && sketchStampKind && sketchSnapshot) {
-      ctx.putImageData(sketchSnapshot, 0, 0);
-      const dist = Math.hypot(pos.x - sketchStart.x, pos.y - sketchStart.y);
-      const scale = dist < 14 ? 1.0 : Math.min(3.6, Math.max(0.4, dist / 65));
-      drawVectorLabStamp(ctx, sketchStampKind, sketchStart.x, sketchStart.y, sketchColor, scale);
-    } else if (sketchTool === 'pen' || sketchTool === 'marker' || sketchTool === 'eraser') {
+    if (objDragMode) {
+      const obj = sketchObjects.find(o => o.id === selectedObjId);
+      if (!obj) return;
+      if (objDragMode === 'move') {
+        obj.x = pos.x - objDragOffset.x;
+        obj.y = pos.y - objDragOffset.y;
+      } else if (objDragMode === 'resize') {
+        const { hw, hh } = getStampHalfBox(obj.kind);
+        const sx = Math.abs(pos.x - obj.x) / (hw * 1.25);
+        const sy = Math.abs(pos.y - obj.y) / (hh * 1.25);
+        obj.scale = Math.min(4.0, Math.max(0.3, Math.max(sx, sy)));
+      } else if (objDragMode === 'place-resize') {
+        const dist = Math.hypot(pos.x - sketchStart.x, pos.y - sketchStart.y);
+        obj.scale = dist < 14 ? 1.0 : Math.min(3.6, Math.max(0.4, dist / 65));
+      }
+      renderObjects();
+      return;
+    }
+
+    if (sketchTool === 'pen' || sketchTool === 'marker' || sketchTool === 'eraser') {
       const midX = (sketchLast.x + pos.x) / 2;
       const midY = (sketchLast.y + pos.y) / 2;
       ctx.save();
@@ -1340,6 +1507,7 @@ function initSketchCanvas() {
   window.addEventListener('pointerup', () => {
     sketchDrawing = false;
     sketchSnapshot = null;
+    objDragMode = null;
   });
 }
 
@@ -1360,8 +1528,17 @@ function syncCanvasAspectRatio(preserveContent = false) {
   if (preserveContent && cv.width > 0 && cv.height > 0) {
     prevDataUrl = cv.toDataURL('image/png');
   }
+  const ocv = document.getElementById('objectCanvas');
+  const prevW = cv.width || targetW;
+  const prevH = cv.height || targetH;
   bg.width = targetW; bg.height = targetH;
   cv.width = targetW; cv.height = targetH;
+  if (ocv) { ocv.width = targetW; ocv.height = targetH; }
+  if (preserveContent && prevW > 0 && prevH > 0) {
+    const rx = targetW / prevW, ry = targetH / prevH;
+    sketchObjects.forEach(o => { o.x *= rx; o.y *= ry; });
+  }
+  renderObjects();
 
   drawBgTemplate(bg.getContext('2d'), bg, sketchBgType);
 
@@ -1695,17 +1872,18 @@ function setDrawTool(t) {
   sketchTool = t;
   sketchStampKind = '';
   clearStampActive();
-  ['toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
+  ['toolSelect','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
     document.getElementById(id)?.classList.remove('active');
   });
-  const map = { pen:'toolPen', marker:'toolMarker', line:'toolLine', arrow:'toolArrow', rect:'toolRect', circle:'toolCircle', eraser:'toolEraser' };
+  const map = { select:'toolSelect', pen:'toolPen', marker:'toolMarker', line:'toolLine', arrow:'toolArrow', rect:'toolRect', circle:'toolCircle', eraser:'toolEraser' };
   if (map[t]) document.getElementById(map[t])?.classList.add('active');
+  if (t !== 'select') { selectedObjId = null; renderObjects(); }
 }
 
 function selectVectorStamp(kind, btn) {
   sketchTool = 'vstamp';
   sketchStampKind = kind;
-  ['toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
+  ['toolSelect','toolPen','toolMarker','toolLine','toolArrow','toolRect','toolCircle','toolEraser'].forEach(id => {
     document.getElementById(id)?.classList.remove('active');
   });
   clearStampActive();
@@ -1733,22 +1911,39 @@ function clearSketchWithBg() {
   const ctx = cv.getContext('2d');
   pushUndo(ctx, cv);
   ctx.clearRect(0, 0, cv.width, cv.height);
+  sketchObjects = [];
+  selectedObjId = null;
+  renderObjects();
 }
 
 function undoSketch() {
   if (sketchUndo.length === 0) return;
   const cv = document.getElementById('sketchCanvas');
   const ctx = cv.getContext('2d');
-  sketchRedo.push(ctx.getImageData(0, 0, cv.width, cv.height));
-  ctx.putImageData(sketchUndo.pop(), 0, 0);
+  sketchRedo.push({
+    img: ctx.getImageData(0, 0, cv.width, cv.height),
+    objs: JSON.parse(JSON.stringify(sketchObjects))
+  });
+  const snap = sketchUndo.pop();
+  ctx.putImageData(snap.img, 0, 0);
+  sketchObjects = snap.objs || [];
+  selectedObjId = null;
+  renderObjects();
 }
 
 function redoSketch() {
   if (sketchRedo.length === 0) return;
   const cv = document.getElementById('sketchCanvas');
   const ctx = cv.getContext('2d');
-  sketchUndo.push(ctx.getImageData(0, 0, cv.width, cv.height));
-  ctx.putImageData(sketchRedo.pop(), 0, 0);
+  sketchUndo.push({
+    img: ctx.getImageData(0, 0, cv.width, cv.height),
+    objs: JSON.parse(JSON.stringify(sketchObjects))
+  });
+  const snap = sketchRedo.pop();
+  ctx.putImageData(snap.img, 0, 0);
+  sketchObjects = snap.objs || [];
+  selectedObjId = null;
+  renderObjects();
 }
 
 function openSketchModal(noteId, editIdx = -1) {
@@ -1756,7 +1951,10 @@ function openSketchModal(noteId, editIdx = -1) {
   sketchEditIdx = editIdx;
   sketchUndo = [];
   sketchRedo = [];
+  sketchObjects = [];
+  selectedObjId = null;
   sketchBgType = 'blank';
+  updateObjActionUI();
   document.getElementById('sketchModal').classList.add('open');
   requestAnimationFrame(() => {
     syncCanvasAspectRatio(false);
@@ -1794,6 +1992,7 @@ async function saveSketchToNote() {
   const mctx = merged.getContext('2d');
   mctx.drawImage(bg, 0, 0);
   mctx.drawImage(cv, 0, 0);
+  renderObjects(mctx, false);
   const dataUrl = merged.toDataURL('image/png');
   note.photos = note.photos || [];
   if (sketchEditIdx >= 0 && sketchEditIdx < note.photos.length) {
