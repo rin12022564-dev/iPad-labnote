@@ -294,7 +294,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.8</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.9</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -315,6 +315,7 @@
       <button class="btn-ghost-dark" onclick="exportBackupJson()">JSON保存</button>
       <button class="btn-ghost-dark" onclick="document.getElementById('importFile').click()">JSON復元</button>
       <button class="btn-ghost-dark" onclick="exportCsv()">CSV出力</button>
+      <button class="btn-ghost-dark" onclick="forceAppUpdate()" title="最新バージョンを確認・再読込">🔄 更新</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJson(event)" />
     </div>
   </aside>
@@ -552,6 +553,25 @@ function todayStr() {
 
 function nowTimeStr() { return new Date().toTimeString().slice(0, 8); }
 
+
+async function forceAppUpdate() {
+  if (!navigator.onLine) {
+    alert('オフラインのため更新確認できません。Wi-Fi等に接続してからお試しください。');
+    return;
+  }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    }
+  } catch (e) {}
+  location.reload();
+}
+
 async function init() {
   if (localStorage.getItem('labnote_dark') === '1') document.body.classList.add('dark');
   updateNetBadge();
@@ -559,7 +579,25 @@ async function init() {
   window.addEventListener('offline', updateNetBadge);
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            nw.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+    }).catch(() => {});
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!refreshing) {
+        refreshing = true;
+        location.reload();
+      }
+    });
   }
 
   db = await openDb();
