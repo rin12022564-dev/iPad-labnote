@@ -47,21 +47,14 @@
       background: var(--bg-main); color: var(--text-main);
       overflow: hidden;
     }
-    .app {
-      display: flex; height: 100vh; width: 100vw;
-      padding-top: env(safe-area-inset-top);
-    }
+    .app { display: flex; height: 100vh; width: 100vw; padding-top: env(safe-area-inset-top); }
     .sidebar {
-      width: 310px; min-width: 280px; background: var(--bg-sidebar); color: #f8fafc;
+      width: 315px; min-width: 280px; background: var(--bg-sidebar); color: #f8fafc;
       display: flex; flex-direction: column; border-right: 1px solid #1e293b;
       transition: transform 0.2s ease; z-index: 20;
     }
-    .sb-head {
-      padding: 14px 14px 10px; border-bottom: 1px solid #1e293b;
-    }
-    .sb-brand {
-      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
-    }
+    .sb-head { padding: 14px 14px 10px; border-bottom: 1px solid #1e293b; }
+    .sb-brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .sb-title { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
     .status-pill {
       font-size: 11px; padding: 2px 8px; border-radius: 999px;
@@ -81,15 +74,18 @@
       width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155;
       background: #1e293b; color: #f8fafc; font-size: 13px; outline: none;
     }
-    .sb-actions { padding: 10px 14px 4px; display: flex; gap: 8px; }
+    .tag-filter-row { display: flex; gap: 5px; overflow-x: auto; padding: 8px 14px 2px; scrollbar-width: none; }
+    .tag-chip {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid #334155;
+      background: #1e293b; color: #cbd5e1; white-space: nowrap; cursor: pointer;
+    }
+    .tag-chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .sb-actions { padding: 8px 14px 4px; display: flex; gap: 8px; }
     .btn-primary {
       flex: 1; background: #2563eb; color: #fff; border: none; border-radius: 9px;
       padding: 10px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-    .btn-primary:active { opacity: 0.85; }
-    .sb-list {
-      flex: 1; overflow-y: auto; padding: 8px 10px; -webkit-overflow-scrolling: touch;
-    }
+    .sb-list { flex: 1; overflow-y: auto; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
     .sb-item {
       padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; cursor: pointer;
       border: 1px solid transparent; background: rgba(255,255,255,0.03);
@@ -107,13 +103,10 @@
       padding: 7px 4px; font-size: 11.5px; cursor: pointer; text-align: center;
     }
 
-    .main {
-      flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0;
-    }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
     .topbar {
       background: var(--bg-card); border-bottom: 1px solid var(--border);
-      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      flex-wrap: wrap;
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .tb-left { display: flex; align-items: center; gap: 10px; }
     .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -138,53 +131,60 @@
       padding: 3px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
 
-    .content {
-      flex: 1; overflow-y: auto; padding: 18px 22px 48px; -webkit-overflow-scrolling: touch;
-    }
+    .content { flex: 1; overflow-y: auto; padding: 18px 22px 60px; -webkit-overflow-scrolling: touch; }
     .card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px 18px; margin-bottom: 14px; max-width: 920px; margin-left: auto; margin-right: auto;
+      padding: 16px 18px; margin-bottom: 14px; max-width: 940px; margin-left: auto; margin-right: auto;
     }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .sec-title {
+      font-size: 14.5px; font-weight: 700; color: var(--accent); margin: 0 0 10px;
+      padding-bottom: 6px; border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    }
+    .grid-4 { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
-    .field input, .field textarea, .field select {
+    .field input, .field textarea {
       width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--bg-main); color: var(--text-main); font-size: 14px; font-family: inherit;
     }
-    .field textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+    .field textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
     .title-input {
       width: 100%; font-size: 20px; font-weight: 700; border: none; border-bottom: 2px solid var(--border);
       background: transparent; color: var(--text-main); padding: 4px 0 8px; margin-bottom: 12px; outline: none;
     }
     .title-input:focus { border-bottom-color: var(--accent); }
 
-    .prog-wrap { margin-bottom: 12px; }
-    .prog-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; }
-    .prog-bar { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .snippet-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .snippet-btn {
+      background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main);
+      border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .prog-wrap { margin: 10px 0; }
+    .prog-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+    .prog-bar { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; }
     .prog-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
 
     .step-section {
-      font-size: 14px; font-weight: 700; color: var(--accent); margin: 14px 0 6px;
-      padding-bottom: 4px; border-bottom: 1px solid var(--border);
+      font-size: 13.5px; font-weight: 700; color: var(--accent); margin: 12px 0 4px;
+      padding-bottom: 3px; border-bottom: 1px solid var(--border);
     }
     .step-warn {
       background: var(--warn-bg); border-left: 4px solid var(--warn-border); color: var(--warn-text);
-      padding: 8px 12px; border-radius: 6px; font-size: 13px; margin: 6px 0;
+      padding: 7px 10px; border-radius: 6px; font-size: 12.5px; margin: 5px 0;
     }
     .step-row {
-      display: flex; align-items: flex-start; gap: 12px; padding: 10px 8px;
+      display: flex; align-items: flex-start; gap: 12px; padding: 9px 6px;
       border-bottom: 1px solid var(--border);
     }
     .step-row:last-child { border-bottom: none; }
-    .step-chk {
-      width: 26px; height: 26px; min-width: 26px; margin-top: 2px; accent-color: var(--ok); cursor: pointer;
-    }
+    .step-chk { width: 25px; height: 25px; min-width: 25px; margin-top: 2px; accent-color: var(--ok); cursor: pointer; }
     .step-body { flex: 1; min-width: 0; }
-    .step-text { font-size: 15px; line-height: 1.45; }
+    .step-text { font-size: 14.5px; line-height: 1.45; }
     .step-row.done .step-text { text-decoration: line-through; color: var(--text-muted); }
-    .step-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+    .step-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
     .step-time {
-      font-size: 11.5px; font-weight: 700; color: var(--ok); background: rgba(16,185,129,0.12);
+      font-size: 11px; font-weight: 700; color: var(--ok); background: rgba(16,185,129,0.12);
       padding: 2px 7px; border-radius: 5px; font-variant-numeric: tabular-nums;
     }
     .step-note {
@@ -192,29 +192,61 @@
       background: var(--bg-main); color: var(--text-main); font-size: 12.5px;
     }
 
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
-    .photo-card {
-      position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-main);
+    .data-table-box { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .dt-head {
+      display: flex; justify-content: space-between; align-items: center; padding: 7px 12px;
+      background: var(--bg-main); border-bottom: 1px solid var(--border); gap: 8px; flex-wrap: wrap;
     }
-    .photo-card img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .dt-scroll { overflow-x: auto; }
+    table.lab-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.lab-table th, table.lab-table td { border: 1px solid var(--border); padding: 0; min-width: 90px; }
+    table.lab-table input {
+      width: 100%; border: none; background: transparent; color: var(--text-main);
+      padding: 7px 9px; font-size: 13px; outline: none; font-family: inherit;
+    }
+    table.lab-table th input { font-weight: 700; background: var(--bg-main); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.72); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sketch-modal {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 780px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .sketch-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .color-dot { width: 26px; height: 26px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+    .color-dot.active { border-color: var(--accent); transform: scale(1.12); }
+    #sketchCanvas {
+      width: 100%; height: 380px; background: #ffffff; border: 1px solid var(--border);
+      border-radius: 10px; touch-action: none; cursor: crosshair;
+    }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    .photo-card { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-main); }
+    .photo-card img { width: 100%; height: 140px; object-fit: cover; display: block; cursor: zoom-in; }
     .photo-del {
       position: absolute; top: 5px; right: 5px; background: rgba(15,23,42,0.75); color: #fff;
       border: none; border-radius: 999px; width: 24px; height: 24px; cursor: pointer; font-size: 13px;
     }
-    .empty-state {
-      text-align: center; padding: 60px 20px; color: var(--text-muted);
+    .sign-box {
+      display: none; border-top: 1px solid #cbd5e1; margin-top: 16px; padding-top: 10px;
+      font-size: 12px; color: #334155; justify-content: space-between;
     }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
 
     @media (max-width: 820px) {
       .btn-menu { display: inline-block; }
       .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
-      .grid-3 { grid-template-columns: 1fr; }
+      .grid-4, .grid-2 { grid-template-columns: 1fr; }
     }
     @media print {
       .sidebar, .topbar, .no-print { display: none !important; }
       body, .app, .main, .content { height: auto !important; overflow: visible !important; background: #fff !important; color: #000 !important; }
       .card { border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .sign-box { display: flex !important; }
     }
   </style>
 </head>
@@ -223,15 +255,16 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">🧪 LabNote</div>
+        <div class="sb-title">🧪 LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v1.2</span></div>
         <span class="status-pill" id="netBadge">確認中</span>
       </div>
       <div class="tabs">
         <button class="tab-btn active" id="tabNotes" onclick="switchTab('notes')">実験ノート</button>
         <button class="tab-btn" id="tabSops" onclick="switchTab('sops')">SOP手順書</button>
       </div>
-      <input type="search" class="search-box" id="searchInput" placeholder="タイトル・日付・試薬で検索..." oninput="renderSidebar()" />
+      <input type="search" class="search-box" id="searchInput" placeholder="タイトル・日付・タグ・試薬で検索..." oninput="renderSidebar()" />
     </div>
+    <div class="tag-filter-row" id="tagFilterRow"></div>
     <div class="sb-actions">
       <button class="btn-primary" id="btnNewItem" onclick="createNewItem()">＋ 新規実験ノート</button>
     </div>
@@ -266,6 +299,32 @@
   </main>
 </div>
 
+<div class="modal-backdrop" id="sketchModal">
+  <div class="sketch-modal">
+    <div class="sketch-tools">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:14px;">✏️ 手書きメモ・模式図</strong>
+        <button class="color-dot active" style="background:#0f172a;" onclick="setPen('#0f172a',3,this)"></button>
+        <button class="color-dot" style="background:#2563eb;" onclick="setPen('#2563eb',3,this)"></button>
+        <button class="color-dot" style="background:#dc2626;" onclick="setPen('#dc2626',3,this)"></button>
+        <button class="color-dot" style="background:#059669;" onclick="setPen('#059669',3,this)"></button>
+        <button class="color-dot" style="background:#ffffff;border:1px solid #cbd5e1;" title="消しゴム" onclick="setPen('#ffffff',18,this)"></button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-tool" onclick="undoSketch()">↩ 戻す</button>
+        <button class="btn-tool" onclick="clearSketch()">全消去</button>
+        <button class="btn-tool" onclick="closeSketchModal()">閉じる</button>
+        <button class="btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="saveSketchToNote()">ノートに添付</button>
+      </div>
+    </div>
+    <canvas id="sketchCanvas" width="1200" height="640"></canvas>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="zoomModal" onclick="this.classList.remove('open')">
+  <img id="zoomImg" src="" style="max-width:95vw;max-height:92vh;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,0.5);" />
+</div>
+
 <script>
 const DB_NAME = 'LabNoteELN_DB';
 const DB_VERSION = 1;
@@ -275,7 +334,8 @@ let state = {
   tab: 'notes',
   notes: [],
   sops: [],
-  activeId: null
+  activeId: null,
+  tagFilter: 'すべて'
 };
 
 const DEFAULT_SOPS = [
@@ -364,28 +424,18 @@ function parseSopBody(body) {
   return body.split('\n').map((raw, idx) => {
     const line = raw.trim();
     if (!line) return null;
-    if (line.startsWith('#')) {
-      return { id: 's_' + idx, type: 'section', text: line.replace(/^#+\s*/, '') };
-    }
-    if (line.startsWith('!') || line.startsWith('⚠')) {
-      return { id: 'w_' + idx, type: 'warn', text: line.replace(/^[!⚠]\s*/, '') };
-    }
+    if (line.startsWith('#')) return { id: 's_' + idx, type: 'section', text: line.replace(/^#+\s*/, '') };
+    if (line.startsWith('!') || line.startsWith('⚠')) return { id: 'w_' + idx, type: 'warn', text: line.replace(/^[!⚠]\s*/, '') };
     return { id: 'c_' + idx, type: 'step', text: line, done: false, checkedAt: '', note: '' };
   }).filter(Boolean);
 }
 
 function todayStr() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function nowTimeStr() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
-}
+function nowTimeStr() { return new Date().toTimeString().slice(0, 8); }
 
 async function init() {
   if (localStorage.getItem('labnote_dark') === '1') document.body.classList.add('dark');
@@ -400,9 +450,7 @@ async function init() {
   db = await openDb();
   state.sops = await dbGetAll('sops');
   if (state.sops.length === 0) {
-    for (const s of DEFAULT_SOPS) {
-      await dbPut('sops', s);
-    }
+    for (const s of DEFAULT_SOPS) await dbPut('sops', s);
     state.sops = [...DEFAULT_SOPS];
   }
   state.notes = await dbGetAll('notes');
@@ -414,27 +462,18 @@ async function init() {
     state.tab = 'sops';
     state.activeId = state.sops[0]?.id || null;
   }
+  initSketchCanvas();
   renderAll();
 }
 
 function updateNetBadge() {
   const el = document.getElementById('netBadge');
-  if (navigator.onLine) {
-    el.textContent = 'オンライン(同期済)';
-    el.classList.remove('offline');
-  } else {
-    el.textContent = 'オフライン動作中';
-    el.classList.add('offline');
-  }
+  if (navigator.onLine) { el.textContent = 'オンライン(同期済)'; el.classList.remove('offline'); }
+  else { el.textContent = 'オフライン動作中'; el.classList.add('offline'); }
 }
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
-}
-
-function closeSidebarMobile() {
-  if (window.innerWidth <= 820) document.getElementById('sidebar').classList.remove('open');
-}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function closeSidebarMobile() { if (window.innerWidth <= 820) document.getElementById('sidebar').classList.remove('open'); }
 
 function toggleDark() {
   document.body.classList.toggle('dark');
@@ -446,11 +485,7 @@ function switchTab(tab) {
   document.getElementById('tabNotes').classList.toggle('active', tab === 'notes');
   document.getElementById('tabSops').classList.toggle('active', tab === 'sops');
   document.getElementById('btnNewItem').textContent = tab === 'notes' ? '＋ 新規実験ノート' : '＋ 新規SOP作成';
-  if (tab === 'notes') {
-    state.activeId = state.notes[0]?.id || null;
-  } else {
-    state.activeId = state.sops[0]?.id || null;
-  }
+  state.activeId = tab === 'notes' ? (state.notes[0]?.id || null) : (state.sops[0]?.id || null);
   renderAll();
 }
 
@@ -461,13 +496,19 @@ async function createNewItem() {
       id: 'note_' + Date.now(),
       expId: `EXP-${todayStr().replace(/-/g, '')}-${seq}`,
       date: todayStr(),
+      env: '',
       operator: localStorage.getItem('labnote_operator') || '',
+      tags: '',
       title: '新規実験記録',
       sopTitle: '',
       purpose: '',
       reagents: '',
+      methods: '',
       steps: [],
+      tables: [],
       results: '',
+      discussion: '',
+      nextPlan: '',
       photos: [],
       locked: false,
       lockedAt: '',
@@ -493,6 +534,28 @@ async function createNewItem() {
   renderAll();
 }
 
+async function duplicateNote(id) {
+  const src = state.notes.find(n => n.id === id);
+  if (!src) return;
+  const seq = String(state.notes.filter(n => n.date === todayStr()).length + 1).padStart(2, '0');
+  const copy = {
+    ...JSON.parse(JSON.stringify(src)),
+    id: 'note_' + Date.now(),
+    expId: `EXP-${todayStr().replace(/-/g, '')}-${seq}`,
+    date: todayStr(),
+    title: `${src.title} (複製)`,
+    steps: (src.steps || []).map(s => s.type === 'step' ? { ...s, done: false, checkedAt: '', note: '' } : { ...s }),
+    photos: [],
+    locked: false,
+    lockedAt: '',
+    updatedAt: new Date().toISOString()
+  };
+  await dbPut('notes', copy);
+  state.notes.unshift(copy);
+  state.activeId = copy.id;
+  renderAll();
+}
+
 async function startExperimentFromSop(sopId) {
   const sop = state.sops.find(s => s.id === sopId);
   if (!sop) return;
@@ -501,13 +564,19 @@ async function startExperimentFromSop(sopId) {
     id: 'note_' + Date.now(),
     expId: `EXP-${todayStr().replace(/-/g, '')}-${seq}`,
     date: todayStr(),
+    env: '',
     operator: localStorage.getItem('labnote_operator') || '',
+    tags: sop.category || '',
     title: `${sop.title} (${todayStr()})`,
     sopTitle: `${sop.title} (${sop.version})`,
     purpose: '',
     reagents: '',
+    methods: '',
     steps: parseSopBody(sop.body),
+    tables: [],
     results: '',
+    discussion: '',
+    nextPlan: '',
     photos: [],
     locked: false,
     lockedAt: '',
@@ -524,28 +593,36 @@ async function startExperimentFromSop(sopId) {
   renderAll();
 }
 
-function selectItem(id) {
-  state.activeId = id;
-  closeSidebarMobile();
-  renderAll();
-}
+function selectItem(id) { state.activeId = id; closeSidebarMobile(); renderAll(); }
 
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
 }
 
-function renderAll() {
-  renderSidebar();
-  renderMain();
+function renderAll() { renderTagFilters(); renderSidebar(); renderMain(); }
+
+function renderTagFilters() {
+  const row = document.getElementById('tagFilterRow');
+  if (state.tab !== 'notes') { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  const tags = new Set(['すべて']);
+  state.notes.forEach(n => {
+    (n.tags || '').split(/[,、\s]+/).map(t => t.trim()).filter(Boolean).forEach(t => tags.add(t));
+  });
+  row.innerHTML = Array.from(tags).map(t =>
+    `<span class="tag-chip ${state.tagFilter === t ? 'active' : ''}" onclick="state.tagFilter='${escapeHtml(t)}';renderAll()">${escapeHtml(t)}</span>`
+  ).join('');
 }
 
 function renderSidebar() {
   const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
   const listEl = document.getElementById('sidebarList');
   if (state.tab === 'notes') {
-    const filtered = state.notes.filter(n =>
-      !q || (n.title + ' ' + n.expId + ' ' + n.date + ' ' + n.reagents).toLowerCase().includes(q)
-    );
+    const filtered = state.notes.filter(n => {
+      const matchQ = !q || (n.title + ' ' + n.expId + ' ' + n.date + ' ' + n.reagents + ' ' + (n.tags || '')).toLowerCase().includes(q);
+      const matchTag = state.tagFilter === 'すべて' || (n.tags || '').split(/[,、\s]+/).map(t => t.trim()).includes(state.tagFilter);
+      return matchQ && matchTag;
+    });
     if (filtered.length === 0) {
       listEl.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:12.5px;">実験ノートがありません</div>';
       return;
@@ -564,18 +641,20 @@ function renderSidebar() {
         </div>`;
     }).join('');
   } else {
-    const filtered = state.sops.filter(s =>
-      !q || (s.title + ' ' + s.category + ' ' + s.body).toLowerCase().includes(q)
-    );
+    const filtered = state.sops.filter(s => !q || (s.title + ' ' + s.category + ' ' + s.body).toLowerCase().includes(q));
     listEl.innerHTML = filtered.map(s => `
       <div class="sb-item ${s.id === state.activeId ? 'active' : ''}" onclick="selectItem('${s.id}')">
         <div class="sb-item-title">📋 ${escapeHtml(s.title)}</div>
-        <div class="sb-item-meta">
-          <span>${escapeHtml(s.category)}</span>
-          <span>${escapeHtml(s.version)}</span>
-        </div>
+        <div class="sb-item-meta"><span>${escapeHtml(s.category)}</span><span>${escapeHtml(s.version)}</span></div>
       </div>`).join('');
   }
+}
+
+function snippetToolbar(targetId) {
+  const snippets = ['℃', 'μL', 'mL', 'μg', 'mg/mL', '±', '→', 'rpm', '×10^', '⏰時刻'];
+  return `<div class="snippet-bar no-print">${snippets.map(s =>
+    `<button type="button" class="snippet-btn" onclick="insertSnippet('${targetId}','${s}')">${escapeHtml(s)}</button>`
+  ).join('')}</div>`;
 }
 
 function renderMain() {
@@ -598,36 +677,58 @@ function renderMain() {
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;" class="no-print">
           <span style="font-size:12px;font-weight:700;color:var(--text-muted);">最終更新: ${new Date(note.updatedAt).toLocaleString('ja-JP')}</span>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-tool" onclick="duplicateNote('${note.id}')">📋 複製</button>
             <button class="btn-tool ${note.locked ? 'lock' : ''}" onclick="toggleLockNote('${note.id}')">
-              ${note.locked ? '🔒 確定済（解除する）' : '🔓 記録を確定（ロック）'}
+              ${note.locked ? '🔒 確定済（解除する）' : '🔓 記録を確定'}
             </button>
             <button class="btn-tool danger" onclick="deleteNote('${note.id}')">削除</button>
           </div>
         </div>
-        <input class="title-input" ${dis} value="${escapeHtml(note.title)}" placeholder="実験タイトル" onchange="updateNoteField('${note.id}','title',this.value)" />
-        <div class="grid-3">
-          <div class="field"><label>実験ID</label><input ${dis} value="${escapeHtml(note.expId)}" onchange="updateNoteField('${note.id}','expId',this.value)" /></div>
-          <div class="field"><label>実施日</label><input type="date" ${dis} value="${escapeHtml(note.date)}" onchange="updateNoteField('${note.id}','date',this.value)" /></div>
+        <input class="title-input" ${dis} value="${escapeHtml(note.title)}" placeholder="実験テーマ・タイトル" onchange="updateNoteField('${note.id}','title',this.value)" />
+        <div class="grid-4">
+          <div class="field"><label>実験番号 (ID)</label><input ${dis} value="${escapeHtml(note.expId)}" onchange="updateNoteField('${note.id}','expId',this.value)" /></div>
+          <div class="field"><label>実験日</label><input type="date" ${dis} value="${escapeHtml(note.date)}" onchange="updateNoteField('${note.id}','date',this.value)" /></div>
           <div class="field"><label>実施者</label><input ${dis} value="${escapeHtml(note.operator)}" placeholder="担当者名" onchange="updateNoteField('${note.id}','operator',this.value);localStorage.setItem('labnote_operator',this.value);" /></div>
+          <div class="field"><label>室温・湿度等</label><input ${dis} value="${escapeHtml(note.env || '')}" placeholder="例: 23℃ / 45%" onchange="updateNoteField('${note.id}','env',this.value)" /></div>
         </div>
-        <div class="grid-3" style="grid-template-columns:1fr 1fr;">
-          <div class="field"><label>目的・仮説</label><textarea ${dis} placeholder="今回の実験目的..." onchange="updateNoteField('${note.id}','purpose',this.value)">${escapeHtml(note.purpose)}</textarea></div>
-          <div class="field"><label>使用試薬・ロット・機器</label><textarea ${dis} placeholder="試薬名 / Lot番号 / 使用機器..." onchange="updateNoteField('${note.id}','reagents',this.value)">${escapeHtml(note.reagents)}</textarea></div>
+        <div class="field">
+          <label>タグ（カンマ区切り・例: 細胞培養, PCR, 成功）</label>
+          <input ${dis} value="${escapeHtml(note.tags || '')}" placeholder="例: 細胞培養, 継代" onchange="updateNoteField('${note.id}','tags',this.value);renderTagFilters();" />
         </div>
       </div>
 
-      ${checkable.length > 0 ? `
       <div class="card">
-        <div class="prog-wrap">
-          <div class="prog-head">
-            <span>SOP チェックリスト</span>
-            <span>完了 ${doneCnt} / ${checkable.length} (${pct}%)</span>
-          </div>
-          <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div class="sec-title">1. 目的（Aim / Purpose）</div>
+        <div class="field">
+          <textarea ${dis} style="min-height:72px;" placeholder="この実験で何を明らかにしたいか、仮説・背景を記入..." onchange="updateNoteField('${note.id}','purpose',this.value)">${escapeHtml(note.purpose)}</textarea>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">2. 使用試薬・材料・機器（Materials &amp; Reagents）</div>
+        <div class="field">
+          <textarea ${dis} style="min-height:85px;" placeholder="試薬名 / メーカー / Lot番号 / 濃度・調製方法 / 使用機器..." onchange="updateNoteField('${note.id}','reagents',this.value)">${escapeHtml(note.reagents)}</textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">
+          <span>3. 方法・操作手順（Methods / Procedure）</span>
+          ${!note.locked ? `<button class="btn-tool no-print" style="padding:4px 9px;font-size:11.5px;" onclick="addCustomStep('${note.id}')">＋ チェック項目追加</button>` : ''}
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>操作メモ・条件（時系列の記録やプロトコルからの変更点など）</label>
+          ${!note.locked ? snippetToolbar('methodsTextarea') : ''}
+          <textarea id="methodsTextarea" ${dis} style="min-height:110px;" placeholder="実際の操作手順、反応時間、温度、条件変更などを自由に記入..." onchange="updateNoteField('${note.id}','methods',this.value)">${escapeHtml(note.methods || '')}</textarea>
+        </div>
+        ${checkable.length > 0 ? `
+          <div class="prog-wrap">
+            <div class="prog-head"><span>SOP チェックリスト</span><span>完了 ${doneCnt} / ${checkable.length} (${pct}%)</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+          </div>` : ''}
         <div>
-          ${note.steps.map((st, i) => {
+          ${(note.steps || []).map((st, i) => {
             if (st.type === 'section') return `<div class="step-section">${escapeHtml(st.text)}</div>`;
             if (st.type === 'warn') return `<div class="step-warn">⚠ ${escapeHtml(st.text)}</div>`;
             return `
@@ -637,35 +738,75 @@ function renderMain() {
                   <div class="step-text">${escapeHtml(st.text)}</div>
                   <div class="step-meta">
                     ${st.checkedAt ? `<span class="step-time">✓ ${escapeHtml(st.checkedAt)}</span>` : ''}
-                    <input class="step-note" ${dis} value="${escapeHtml(st.note)}" placeholder="手順メモ・実測値..." onchange="updateStepNote('${note.id}',${i},this.value)" />
+                    <input class="step-note" ${dis} value="${escapeHtml(st.note)}" placeholder="実測値・操作メモ..." onchange="updateStepNote('${note.id}',${i},this.value)" />
                   </div>
                 </div>
               </div>`;
           }).join('')}
         </div>
-      </div>` : ''}
+      </div>
 
       <div class="card">
-        <div class="field" style="margin-bottom:14px;">
-          <label>結果・観察・考察</label>
-          <textarea ${dis} style="min-height:130px;" placeholder="測定値、観察された変化、考察などを記入..." onchange="updateNoteField('${note.id}','results',this.value)">${escapeHtml(note.results)}</textarea>
+        <div class="sec-title">
+          <span>4. 結果・生データ（Results &amp; Data）</span>
+          ${!note.locked ? `<button class="btn-tool no-print" style="padding:4px 10px;font-size:11.5px;" onclick="addDataTable('${note.id}')">＋ データ表を追加</button>` : ''}
         </div>
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <strong style="font-size:13px;color:var(--text-muted);">写真・画像添付（オフライン保存）</strong>
+        <div class="field" style="margin-bottom:10px;">
+          ${!note.locked ? snippetToolbar('resultsTextarea') : ''}
+          <textarea id="resultsTextarea" ${dis} style="min-height:130px;" placeholder="測定結果、観察された事実、定量データなどを記入..." onchange="updateNoteField('${note.id}','results',this.value)">${escapeHtml(note.results)}</textarea>
+        </div>
+        ${(note.tables || []).map((tbl, tIdx) => `
+          <div class="data-table-box">
+            <div class="dt-head">
+              <input ${dis} value="${escapeHtml(tbl.title)}" style="font-weight:700;font-size:13px;border:none;background:transparent;color:var(--text-main);outline:none;flex:1;" onchange="updateTableTitle('${note.id}',${tIdx},this.value)" />
+              ${!note.locked ? `
+              <div class="no-print" style="display:flex;gap:6px;">
+                <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="addTableRow('${note.id}',${tIdx})">＋行</button>
+                <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="addTableCol('${note.id}',${tIdx})">＋列</button>
+                <button class="btn-tool danger" style="padding:3px 8px;font-size:11px;" onclick="deleteTable('${note.id}',${tIdx})">削除</button>
+              </div>` : ''}
+            </div>
+            <div class="dt-scroll">
+              <table class="lab-table">
+                <thead><tr>${tbl.headers.map((h, cIdx) => `<th><input ${dis} value="${escapeHtml(h)}" onchange="updateTableHeader('${note.id}',${tIdx},${cIdx},this.value)" /></th>`).join('')}</tr></thead>
+                <tbody>${tbl.rows.map((row, rIdx) => `<tr>${row.map((cell, cIdx) => `<td><input ${dis} value="${escapeHtml(cell)}" onchange="updateTableCell('${note.id}',${tIdx},${rIdx},${cIdx},this.value)" /></td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>
+          </div>`).join('')}
+        <div style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:12.5px;color:var(--text-muted);">写真・ゲル画像・手書き模式図</strong>
             ${!note.locked ? `
-              <label class="btn-tool no-print" style="cursor:pointer;">
-                📷 写真を追加
-                <input type="file" accept="image/*" style="display:none;" onchange="addPhoto('${note.id}',event)" />
-              </label>` : ''}
+              <div class="no-print" style="display:flex;gap:8px;">
+                <button class="btn-tool" onclick="openSketchModal('${note.id}')">✏️ 手書き図を追加</button>
+                <label class="btn-tool" style="cursor:pointer;">📷 写真を追加<input type="file" accept="image/*" style="display:none;" onchange="addPhoto('${note.id}',event)" /></label>
+              </div>` : ''}
           </div>
           <div class="photo-grid">
             ${(note.photos || []).map((p, idx) => `
               <div class="photo-card">
-                <img src="${p}" alt="添付画像" />
+                <img src="${p}" alt="添付画像" onclick="openZoom('${p}')" />
                 ${!note.locked ? `<button class="photo-del no-print" onclick="deletePhoto('${note.id}',${idx})">×</button>` : ''}
               </div>`).join('')}
           </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">5. 考察・次回への課題（Discussion &amp; Next Steps）</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>考察・気づき</label>
+            <textarea ${dis} style="min-height:105px;" placeholder="結果の解釈、仮説との比較、失敗原因・改善点など..." onchange="updateNoteField('${note.id}','discussion',this.value)">${escapeHtml(note.discussion || '')}</textarea>
+          </div>
+          <div class="field">
+            <label>次回やること（Next Action）</label>
+            <textarea ${dis} style="min-height:105px;" placeholder="次の実験条件、再試行のポイント、準備する試薬など..." onchange="updateNoteField('${note.id}','nextPlan',this.value)">${escapeHtml(note.nextPlan || '')}</textarea>
+          </div>
+        </div>
+        <div class="sign-box">
+          <span>実施者: ${escapeHtml(note.operator || '＿＿＿＿＿＿')}</span>
+          <span>確定日時: ${note.lockedAt ? new Date(note.lockedAt).toLocaleString('ja-JP') : '未確定'}</span>
         </div>
       </div>`;
   } else {
@@ -687,11 +828,11 @@ function renderMain() {
           </div>
         </div>
         <input class="title-input" value="${escapeHtml(sop.title)}" placeholder="SOP名" onchange="updateSopField('${sop.id}','title',this.value)" />
-        <div class="grid-3" style="grid-template-columns:2fr 1fr;">
+        <div class="grid-2">
           <div class="field"><label>カテゴリ</label><input value="${escapeHtml(sop.category)}" onchange="updateSopField('${sop.id}','category',this.value)" /></div>
           <div class="field"><label>版数</label><input value="${escapeHtml(sop.version)}" onchange="updateSopField('${sop.id}','version',this.value)" /></div>
         </div>
-        <div class="field">
+        <div class="field" style="margin-top:10px;">
           <label>手順テキスト（1行＝1チェック項目 / 「# 」で見出し / 「! 」で注意事項）</label>
           <textarea style="min-height:220px;font-family:monospace;" oninput="updateSopField('${sop.id}','body',this.value,true)">${escapeHtml(sop.body)}</textarea>
         </div>
@@ -718,6 +859,18 @@ async function updateNoteField(id, key, val) {
   renderSidebar();
 }
 
+async function addCustomStep(id) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  const text = prompt('追加するチェック項目（先頭に「# 」で見出し、「! 」で注意事項）');
+  if (!text || !text.trim()) return;
+  note.steps = note.steps || [];
+  note.steps.push(...parseSopBody(text.trim()));
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  renderAll();
+}
+
 async function toggleStep(id, idx, checked) {
   const note = state.notes.find(n => n.id === id);
   if (!note || note.locked || !note.steps[idx]) return;
@@ -734,6 +887,87 @@ async function updateStepNote(id, idx, val) {
   note.steps[idx].note = val;
   note.updatedAt = new Date().toISOString();
   await dbPut('notes', note);
+}
+
+async function addDataTable(id) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  note.tables = note.tables || [];
+  note.tables.push({
+    title: `測定データ ${note.tables.length + 1}`,
+    headers: ['サンプル', '条件', '測定値', '備考'],
+    rows: [['Sample 1', '', '', ''], ['Sample 2', '', '', '']]
+  });
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  renderMain();
+}
+
+async function addTableRow(id, tIdx) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  const tbl = note.tables[tIdx];
+  tbl.rows.push(new Array(tbl.headers.length).fill(''));
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  renderMain();
+}
+
+async function addTableCol(id, tIdx) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  const tbl = note.tables[tIdx];
+  tbl.headers.push(`列${tbl.headers.length + 1}`);
+  tbl.rows.forEach(r => r.push(''));
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  renderMain();
+}
+
+async function deleteTable(id, tIdx) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  note.tables.splice(tIdx, 1);
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  renderMain();
+}
+
+async function updateTableTitle(id, tIdx, val) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  note.tables[tIdx].title = val;
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+}
+
+async function updateTableHeader(id, tIdx, cIdx, val) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  note.tables[tIdx].headers[cIdx] = val;
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+}
+
+async function updateTableCell(id, tIdx, rIdx, cIdx, val) {
+  const note = state.notes.find(n => n.id === id);
+  if (!note || note.locked) return;
+  note.tables[tIdx].rows[rIdx][cIdx] = val;
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+}
+
+function insertSnippet(targetId, sym) {
+  const ta = document.getElementById(targetId);
+  if (!ta) return;
+  const fieldKey = targetId === 'methodsTextarea' ? 'methods' : 'results';
+  const textToInsert = sym === '⏰時刻' ? `[${nowTimeStr().slice(0, 5)}] ` : sym;
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, start) + textToInsert + ta.value.slice(end);
+  ta.focus();
+  ta.setSelectionRange(start + textToInsert.length, start + textToInsert.length);
+  updateNoteField(state.activeId, fieldKey, ta.value);
 }
 
 async function toggleLockNote(id) {
@@ -793,6 +1027,79 @@ async function deletePhoto(id, idx) {
   renderMain();
 }
 
+function openZoom(src) {
+  document.getElementById('zoomImg').src = src;
+  document.getElementById('zoomModal').classList.add('open');
+}
+
+let sketchNoteId = null, sketchColor = '#0f172a', sketchWidth = 3, sketchDrawing = false, sketchHistory = [];
+
+function initSketchCanvas() {
+  const cv = document.getElementById('sketchCanvas');
+  const ctx = cv.getContext('2d');
+  clearSketch();
+  const getPos = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+  };
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sketchHistory.push(ctx.getImageData(0, 0, cv.width, cv.height));
+    if (sketchHistory.length > 20) sketchHistory.shift();
+    sketchDrawing = true;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!sketchDrawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.strokeStyle = sketchColor;
+    ctx.lineWidth = sketchWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  });
+  window.addEventListener('pointerup', () => { sketchDrawing = false; });
+}
+
+function setPen(col, w, btn) {
+  sketchColor = col; sketchWidth = w;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function clearSketch() {
+  const cv = document.getElementById('sketchCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  sketchHistory = [];
+}
+
+function undoSketch() {
+  if (sketchHistory.length === 0) return;
+  const cv = document.getElementById('sketchCanvas');
+  cv.getContext('2d').putImageData(sketchHistory.pop(), 0, 0);
+}
+
+function openSketchModal(noteId) { sketchNoteId = noteId; clearSketch(); document.getElementById('sketchModal').classList.add('open'); }
+function closeSketchModal() { document.getElementById('sketchModal').classList.remove('open'); }
+
+async function saveSketchToNote() {
+  const note = state.notes.find(n => n.id === sketchNoteId);
+  if (!note) return;
+  const cv = document.getElementById('sketchCanvas');
+  note.photos = note.photos || [];
+  note.photos.push(cv.toDataURL('image/png'));
+  note.updatedAt = new Date().toISOString();
+  await dbPut('notes', note);
+  closeSketchModal();
+  renderMain();
+}
+
 async function updateSopField(id, key, val, livePreview = false) {
   const sop = state.sops.find(s => s.id === id);
   if (!sop) return;
@@ -831,82 +1138,50 @@ async function deleteSop(id) {
   renderAll();
 }
 
-// Lab Timer
-let timerSec = 300;
-let timerDefaultSec = 300;
-let timerHandle = null;
-
+let timerSec = 300, timerDefaultSec = 300, timerHandle = null;
 function renderTimer() {
-  const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
-  const s = String(timerSec % 60).padStart(2, '0');
-  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  document.getElementById('timerDisplay').textContent = `${String(Math.floor(timerSec / 60)).padStart(2, '0')}:${String(timerSec % 60).padStart(2, '0')}`;
 }
-
 function setTimerMinutes(m) {
   if (!m || isNaN(m) || m <= 0) return;
-  clearInterval(timerHandle);
-  timerHandle = null;
+  clearInterval(timerHandle); timerHandle = null;
   document.getElementById('timerStartBtn').textContent = '開始';
-  timerDefaultSec = Math.round(m * 60);
-  timerSec = timerDefaultSec;
-  renderTimer();
+  timerDefaultSec = Math.round(m * 60); timerSec = timerDefaultSec; renderTimer();
 }
-
 function promptMinutes() {
   const v = prompt('タイマー時間（分）を入力してください', String(Math.round(timerDefaultSec / 60)));
   return v ? parseFloat(v) : null;
 }
-
 function resetTimer() {
-  clearInterval(timerHandle);
-  timerHandle = null;
+  clearInterval(timerHandle); timerHandle = null;
   document.getElementById('timerStartBtn').textContent = '開始';
-  timerSec = timerDefaultSec;
-  renderTimer();
+  timerSec = timerDefaultSec; renderTimer();
 }
-
 function playBeep() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = 880;
-    osc.connect(ctx.destination);
-    osc.start();
-    setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+    osc.type = 'sine'; osc.frequency.value = 880; osc.connect(ctx.destination);
+    osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 350);
   } catch (_) {}
 }
-
 function toggleTimer() {
   const btn = document.getElementById('timerStartBtn');
   if (timerHandle) {
-    clearInterval(timerHandle);
-    timerHandle = null;
-    btn.textContent = '再開';
+    clearInterval(timerHandle); timerHandle = null; btn.textContent = '再開';
   } else {
     btn.textContent = '停止';
     timerHandle = setInterval(() => {
-      if (timerSec > 0) {
-        timerSec--;
-        renderTimer();
-      } else {
-        clearInterval(timerHandle);
-        timerHandle = null;
-        btn.textContent = '開始';
-        playBeep();
-        alert('タイマーが終了しました');
-      }
+      if (timerSec > 0) { timerSec--; renderTimer(); }
+      else { clearInterval(timerHandle); timerHandle = null; btn.textContent = '開始'; playBeep(); alert('タイマーが終了しました'); }
     }, 1000);
   }
 }
 
-// Backup & Export
 function downloadBlob(filename, content, type) {
   const blob = new Blob([content], { type });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -922,30 +1197,24 @@ function importBackupJson(event) {
   reader.onload = async () => {
     try {
       const data = JSON.parse(String(reader.result || '{}'));
-      if (Array.isArray(data.sops)) {
-        for (const s of data.sops) await dbPut('sops', s);
-      }
-      if (Array.isArray(data.notes)) {
-        for (const n of data.notes) await dbPut('notes', n);
-      }
+      if (Array.isArray(data.sops)) for (const s of data.sops) await dbPut('sops', s);
+      if (Array.isArray(data.notes)) for (const n of data.notes) await dbPut('notes', n);
       state.sops = await dbGetAll('sops');
       state.notes = await dbGetAll('notes');
       state.notes.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
       renderAll();
       alert('バックアップを復元しました');
-    } catch (e) {
-      alert('JSONの読み込みに失敗しました');
-    }
+    } catch (e) { alert('JSONの読み込みに失敗しました'); }
   };
   reader.readAsText(file, 'UTF-8');
 }
 
 function exportCsv() {
-  const header = ['実験ID', '実施日', 'タイトル', '実施者', 'SOP', '完了数', '総ステップ数', '確定状態', '結果・考察'];
+  const header = ['実験ID', '実施日', 'タイトル', 'タグ', '実施者', 'SOP', '完了数', '総ステップ数', '確定状態', '結果', '考察'];
   const rows = state.notes.map(n => {
     const steps = (n.steps || []).filter(s => s.type === 'step');
     const done = steps.filter(s => s.done).length;
-    return [n.expId, n.date, n.title, n.operator, n.sopTitle, done, steps.length, n.locked ? '確定' : '編集中', (n.results || '').replace(/\n/g, ' ')];
+    return [n.expId, n.date, n.title, n.tags || '', n.operator, n.sopTitle, done, steps.length, n.locked ? '確定' : '編集中', (n.results || '').replace(/\n/g, ' '), (n.discussion || '').replace(/\n/g, ' ')];
   });
   const csv = [header, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
   downloadBlob(`LabNote_Summary_${todayStr()}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8');
