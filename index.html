@@ -226,12 +226,23 @@
       width: 100%; max-width: 1020px; height: 93vh; padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
     .sketch-toolbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 7px; border-bottom: 1px solid var(--border);
     }
     .sketch-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .color-dot { width: 22px; height: 22px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
-    .color-dot.active { border-color: var(--accent); transform: scale(1.15); box-shadow: 0 0 0 2px var(--bg-card); }
+    .tool-seg {
+      display: inline-flex; align-items: center; gap: 3px; background: var(--bg-main);
+      padding: 3px; border-radius: 10px; border: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .tool-seg .btn-tool {
+      border: none; background: transparent; padding: 5px 8px; border-radius: 7px; font-size: 11.5px;
+    }
+    .tool-seg .btn-tool:hover { background: rgba(148,163,184,0.14); }
+    .tool-seg .btn-tool.active { background: var(--accent); color: #fff; box-shadow: 0 1px 3px rgba(37,99,235,0.3); }
+    .btn-tool svg, .tool-seg svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .w-dot { display: inline-block; border-radius: 999px; background: currentColor; flex-shrink: 0; }
+    .color-dot { width: 22px; height: 22px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; transition: transform 0.12s; }
+    .color-dot.active { border-color: var(--accent); transform: scale(1.18); box-shadow: 0 0 0 2px var(--bg-card); }
     .stamp-btn {
       background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border);
       border-radius: 8px; padding: 4px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
@@ -295,7 +306,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sb-head">
       <div class="sb-brand">
-        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.1</span></div>
+        <div class="sb-title">LabNote <span style="font-size:11px;font-weight:500;color:#94a3b8;">v2.2</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <span class="status-pill" id="netBadge">確認中</span>
           <button class="sb-close-btn" onclick="closeSidebarMobile()">✕</button>
@@ -346,57 +357,98 @@
 <div class="modal-backdrop" id="sketchModal">
   <div class="sketch-modal">
     <div class="sketch-toolbar">
-      <div class="sketch-group">
-        <button class="btn-tool" id="toolSelect" onclick="setDrawTool('select')">👆 選択/移動</button>
-        <button class="btn-tool" id="toolFill" onclick="setDrawTool('fill')">🎨 ウェル/液体塗り</button>
-        <button class="btn-tool active" id="toolPen" onclick="setDrawTool('pen')">ペン</button>
-        <button class="btn-tool" id="toolMarker" onclick="setDrawTool('marker')">マーカー</button>
-        <button class="btn-tool" id="toolLine" onclick="setDrawTool('line')">直線</button>
-        <button class="btn-tool" id="toolArrow" onclick="setDrawTool('arrow')">矢印</button>
-        <button class="btn-tool" id="toolRect" onclick="setDrawTool('rect')">四角</button>
-        <button class="btn-tool" id="toolCircle" onclick="setDrawTool('circle')">円</button>
-        <button class="btn-tool" id="toolEraser" onclick="setDrawTool('eraser')">消ゴム</button>
+      <div class="tool-seg">
+        <button class="btn-tool" id="toolSelect" onclick="setDrawTool('select')" title="選択・移動・リサイズ">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10 19z"/></svg><span>選択</span>
+        </button>
+        <button class="btn-tool" id="toolFill" onclick="setDrawTool('fill')" title="ウェル・液体カラー塗り">
+          <svg viewBox="0 0 24 24"><path d="M12 3l6 7a6 6 0 1 1-12 0z"/></svg><span>塗り</span>
+        </button>
+        <button class="btn-tool active" id="toolPen" onclick="setDrawTool('pen')" title="ペン">
+          <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg><span>ペン</span>
+        </button>
+        <button class="btn-tool" id="toolMarker" onclick="setDrawTool('marker')" title="マーカー">
+          <svg viewBox="0 0 24 24"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>蛍光</span>
+        </button>
+        <button class="btn-tool" id="toolLine" onclick="setDrawTool('line')" title="直線">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+        </button>
+        <button class="btn-tool" id="toolArrow" onclick="setDrawTool('arrow')" title="矢印">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>
+        </button>
+        <button class="btn-tool" id="toolRect" onclick="setDrawTool('rect')" title="四角">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/></svg>
+        </button>
+        <button class="btn-tool" id="toolCircle" onclick="setDrawTool('circle')" title="円">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+        <button class="btn-tool" id="toolEraser" onclick="setDrawTool('eraser')" title="消しゴム">
+          <svg viewBox="0 0 24 24"><path d="M20 20H7l-4-4 10-10 7 7-7 7"/><path d="M6 11l7 7"/></svg><span>消</span>
+        </button>
       </div>
       <div class="sketch-group">
-        <button class="btn-tool" id="btnPencilOnly" onclick="togglePencilOnly()">Pencil専用: OFF</button>
-        <button class="btn-tool" id="btnObjDup" style="display:none;" onclick="duplicateSelectedObj()">📋 複製</button>
-        <button class="btn-tool danger" id="btnObjDel" style="display:none;" onclick="deleteSelectedObj()">🗑 選択削除</button>
-        <button class="btn-tool" onclick="undoSketch()">↩ 戻す</button>
-        <button class="btn-tool" onclick="redoSketch()">↪ 進む</button>
-        <button class="btn-tool danger" onclick="clearSketchWithBg()">白紙に戻す</button>
-        <button class="btn-tool" onclick="closeSketchModal()">閉じる</button>
-        <button class="btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="saveSketchToNote()">保存して添付</button>
+        <button class="btn-tool" id="btnObjDup" style="display:none;" onclick="duplicateSelectedObj()" title="複製">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>複製</span>
+        </button>
+        <button class="btn-tool danger" id="btnObjDel" style="display:none;" onclick="deleteSelectedObj()" title="選択を削除">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        </button>
+        <button class="btn-tool" id="btnPencilOnly" onclick="togglePencilOnly()" title="Apple Pencil専用モード">
+          <svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg><span id="pencilOnlyLabel">Pencil: OFF</span>
+        </button>
+        <div class="tool-seg">
+          <button class="btn-tool" onclick="undoSketch()" title="元に戻す">
+            <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button class="btn-tool" onclick="redoSketch()" title="やり直す">
+            <svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          </button>
+        </div>
+        <button class="btn-tool danger" onclick="clearSketchWithBg()" title="すべてクリア">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+        <button class="btn-tool" onclick="closeSketchModal()" title="閉じる">✕</button>
+        <button class="btn-primary" style="flex:0 0 auto;padding:7px 14px;" onclick="saveSketchToNote()">✓ 保存</button>
       </div>
     </div>
     <div class="sketch-toolbar">
       <div class="sketch-group">
-        <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">色:</span>
-        <button class="color-dot active" style="background:#0f172a;" onclick="setPenColor('#0f172a',this)"></button>
-        <button class="color-dot" style="background:#2563eb;" onclick="setPenColor('#2563eb',this)"></button>
-        <button class="color-dot" style="background:#dc2626;" onclick="setPenColor('#dc2626',this)"></button>
-        <button class="color-dot" style="background:#059669;" onclick="setPenColor('#059669',this)"></button>
-        <button class="color-dot" style="background:#d97706;" onclick="setPenColor('#d97706',this)"></button>
-        <button class="color-dot" style="background:#7c3aed;" onclick="setPenColor('#7c3aed',this)"></button>
-        <button class="color-dot" style="background:#facc15;" onclick="setPenColor('#facc15',this)"></button>
-        <button class="btn-tool" id="btnColorClear" style="padding:2px 7px;font-size:11px;" onclick="setPenColor('clear',this)" title="ウェル・液体を透明に戻す">無色</button>
-        <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-left:6px;">太さ:</span>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="setBaseWidth(2)">細</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="setBaseWidth(4)">中</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="setBaseWidth(8)">太</button>
+        <button class="color-dot active" style="background:#0f172a;" onclick="setPenColor('#0f172a',this)" title="Black"></button>
+        <button class="color-dot" style="background:#2563eb;" onclick="setPenColor('#2563eb',this)" title="Blue"></button>
+        <button class="color-dot" style="background:#dc2626;" onclick="setPenColor('#dc2626',this)" title="Red"></button>
+        <button class="color-dot" style="background:#059669;" onclick="setPenColor('#059669',this)" title="Green"></button>
+        <button class="color-dot" style="background:#d97706;" onclick="setPenColor('#d97706',this)" title="Amber"></button>
+        <button class="color-dot" style="background:#7c3aed;" onclick="setPenColor('#7c3aed',this)" title="Violet"></button>
+        <button class="color-dot" style="background:#facc15;" onclick="setPenColor('#facc15',this)" title="Yellow"></button>
+        <button class="btn-tool" id="btnColorClear" style="padding:3px 7px;font-size:11px;border-radius:999px;" onclick="setPenColor('clear',this)" title="透明/クリア">⊘</button>
+        <div class="tool-seg" style="margin-left:4px;">
+          <button class="btn-tool" id="btnWidth2" onclick="setBaseWidth(2, this)" title="細 (Thin)">
+            <span class="w-dot" style="width:4px;height:4px;"></span><span>S</span>
+          </button>
+          <button class="btn-tool active" id="btnWidth4" onclick="setBaseWidth(4, this)" title="中 (Medium)">
+            <span class="w-dot" style="width:8px;height:8px;"></span><span>M</span>
+          </button>
+          <button class="btn-tool" id="btnWidth8" onclick="setBaseWidth(8, this)" title="太 (Thick)">
+            <span class="w-dot" style="width:13px;height:13px;"></span><span>L</span>
+          </button>
+        </div>
       </div>
-      <div class="sketch-group">
-        <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">下紙:</span>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('blank')">白紙</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('grid')">方眼</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('plate96')">96穴</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('plate24')">24穴</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('gel')">ゲル泳動</button>
-        <button class="btn-tool" style="padding:3px 8px;font-size:11px;" onclick="applyTemplateBg('flow')">手順フロー</button>
+      <div class="tool-seg">
+        <button class="btn-tool active" id="bg_blank" onclick="applyTemplateBg('blank', this)" title="白紙">
+          <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/></svg><span>白紙</span>
+        </button>
+        <button class="btn-tool" id="bg_grid" onclick="applyTemplateBg('grid', this)" title="方眼">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg><span>方眼</span>
+        </button>
+        <button class="btn-tool" id="bg_plate96" onclick="applyTemplateBg('plate96', this)" title="96穴下紙"><span>96w</span></button>
+        <button class="btn-tool" id="bg_plate24" onclick="applyTemplateBg('plate24', this)" title="24穴下紙"><span>24w</span></button>
+        <button class="btn-tool" id="bg_gel" onclick="applyTemplateBg('gel', this)" title="ゲル泳動"><span>Gel</span></button>
+        <button class="btn-tool" id="bg_flow" onclick="applyTemplateBg('flow', this)" title="手順フロー"><span>Flow</span></button>
       </div>
     </div>
     <div class="sketch-toolbar" style="border-bottom:none;padding-bottom:0;">
       <div class="sketch-group">
-        <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);">ベクター実験図スタンプ（選択して配置）:</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;">🧪</span>
         <button class="stamp-btn" id="st_centrifuge" onclick="selectVectorStamp('centrifuge', this)">
           <svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.3"/><polyline points="19 4 19 8 15 8"/><path d="M10 9h4v5a2 2 0 0 1-4 0z"/></svg>遠心
         </button>
@@ -416,16 +468,16 @@
           <svg viewBox="0 0 24 24"><path d="M8 14c0-2 1.5-3 0-5s0-4 0-4"/><path d="M12 14c0-2 1.5-3 0-5s0-4 0-4"/><path d="M16 14c0-2 1.5-3 0-5s0-4 0-4"/><rect x="5" y="16" width="14" height="4" rx="1"/></svg>加熱
         </button>
         <button class="stamp-btn" id="st_pellet" onclick="selectVectorStamp('pellet', this)">
-          <svg viewBox="0 0 24 24"><path d="M9 4h6v12a3 3 0 0 1-6 0z"/><path d="M9.8 16.5c1 .8 3.4.8 4.4 0"/><path d="M15 8h4m-2-2 2 2-2 2"/></svg>沈殿/上清
+          <svg viewBox="0 0 24 24"><path d="M9 4h6v12a3 3 0 0 1-6 0z"/><path d="M9.8 16.5c1 .8 3.4.8 4.4 0"/><path d="M15 8h4m-2-2 2 2-2 2"/></svg>沈殿
         </button>
         <button class="stamp-btn" id="st_flask" onclick="selectVectorStamp('flask', this)">
           <svg viewBox="0 0 24 24"><path d="M10 3h4v5l5 10a2 2 0 0 1-1.8 3H6.8A2 2 0 0 1 5 18l5-10z"/><path d="M7.5 15h9"/></svg>フラスコ
         </button>
         <button class="stamp-btn" id="st_plate96" onclick="selectVectorStamp('plate96', this)">
-          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="7.5" cy="9.5" r="1"/><circle cx="12" cy="9.5" r="1"/><circle cx="16.5" cy="9.5" r="1"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="12" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/></svg>96穴
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="7.5" cy="9.5" r="1"/><circle cx="12" cy="9.5" r="1"/><circle cx="16.5" cy="9.5" r="1"/><circle cx="7.5" cy="14.5" r="1"/><circle cx="12" cy="14.5" r="1"/><circle cx="16.5" cy="14.5" r="1"/></svg>96w
         </button>
         <button class="stamp-btn" id="st_plate24" onclick="selectVectorStamp('plate24', this)">
-          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/></svg>24穴
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="16" cy="15" r="1.5"/></svg>24w
         </button>
       </div>
     </div>
@@ -1233,6 +1285,8 @@ let sketchBaseWidth = 4;
 let sketchPencilOnly = false;
 let sketchStampKind = '';
 let sketchBgType = 'blank';
+  ['bg_blank','bg_grid','bg_plate96','bg_plate24','bg_gel','bg_flow'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  document.getElementById('bg_blank')?.classList.add('active');
 let sketchDrawing = false;
 let sketchStart = null;
 let sketchLast = null;
@@ -1952,8 +2006,12 @@ function drawBgTemplate(ctx, cv, type) {
   }
 }
 
-function applyTemplateBg(type) {
+function applyTemplateBg(type, btn) {
   sketchBgType = type;
+  ['bg_blank','bg_grid','bg_plate96','bg_plate24','bg_gel','bg_flow'].forEach(id => {
+    document.getElementById(id)?.classList.remove('active');
+  });
+  (btn || document.getElementById('bg_' + type))?.classList.add('active');
   const bg = document.getElementById('bgCanvas');
   drawBgTemplate(bg.getContext('2d'), bg, type);
 }
@@ -2001,12 +2059,18 @@ function setPenColor(col, btn) {
   if (sketchTool === 'eraser' && col !== 'clear') setDrawTool('pen');
 }
 
-function setBaseWidth(w) { sketchBaseWidth = w; }
+function setBaseWidth(w, btn) {
+  sketchBaseWidth = w;
+  ['btnWidth2', 'btnWidth4', 'btnWidth8'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else document.getElementById('btnWidth' + w)?.classList.add('active');
+}
 
 function togglePencilOnly() {
   sketchPencilOnly = !sketchPencilOnly;
   const btn = document.getElementById('btnPencilOnly');
-  btn.textContent = sketchPencilOnly ? 'Pencil専用: ON' : 'Pencil専用: OFF';
+  const lbl = document.getElementById('pencilOnlyLabel');
+  if (lbl) lbl.textContent = sketchPencilOnly ? 'Pencil: ON' : 'Pencil: OFF';
   btn.classList.toggle('active', sketchPencilOnly);
 }
 
